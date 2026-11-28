@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"gitlab.com/shaninalex/lumna/app/core/bus"
@@ -45,12 +46,12 @@ func (s *AcceptInvitation) Handle(ctx context.Context, cmd contract.AcceptInvita
 		Role:        invitation.Role,
 	})
 	if err != nil {
-		return contract.InvitationView{}, domain.InvitationUnableToSaveError
+		return contract.InvitationView{}, fmt.Errorf("add identity to workspace: %w", err)
 	}
 
 	err = s.repoInvitation.Update(ctx, invitation)
 	if err != nil {
-		return contract.InvitationView{}, domain.InvitationUnableToSaveError
+		return contract.InvitationView{}, fmt.Errorf("update invitation: %w", err)
 	}
 
 	ids, err := s.getWorkspaceAdministrators(ctx, invitation.WorkspaceID)

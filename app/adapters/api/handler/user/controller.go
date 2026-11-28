@@ -1,6 +1,7 @@
 package user
 
 import (
+	"errors"
 	"net/mail"
 
 	"github.com/gin-gonic/gin"
@@ -14,10 +15,8 @@ import (
 )
 
 var (
-	ErrAuthenticationRequired = errs.Unauthenticated("AUTH001", "authentication required")
-	ErrUnableToChangePassword = errs.Conflict("AUTH002", "unable to change password")
-	ErrPasswordsDoesNotMatch  = errs.Conflict("AUTH003", "passwords does not match")
-	ErrPasswordToWeak         = errs.Conflict("AUTH004", "password too weak")
+	ErrPasswordsDoesNotMatch = errs.Define(errs.KindValidation, "USER_PASSWORDS_MISMATCH", "passwords does not match")
+	ErrPasswordToWeak        = errs.Define(errs.KindValidation, "USER_PASSWORD_TOO_WEAK", "password too weak")
 )
 
 func Register(resolve core.Resolve, router *gin.RouterGroup, verifier authContract.PasswordVerifier, cookies httpx.CookieConfig) {
@@ -31,7 +30,7 @@ func handleMe(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		a, ok := actor.From(c.Request.Context())
 		if !ok {
-			httpx.Fail(c, ErrAuthenticationRequired)
+			httpx.Fail(c, httpx.ErrAuthRequired)
 			return
 		}
 		identity, err := contract.AskGetProfile(c.Request.Context(), resolve(), contract.GetProfile{IdentityID: a.IdentityID})
@@ -53,7 +52,7 @@ func handleChangePassword(resolve core.Resolve, verifier authContract.PasswordVe
 	return func(c *gin.Context) {
 		a, ok := actor.From(c.Request.Context())
 		if !ok {
-			httpx.Fail(c, errs.Unauthenticated("API001", "authentication required"))
+			httpx.Fail(c, httpx.ErrAuthRequired)
 			return
 		}
 
@@ -78,7 +77,7 @@ func handleChangePassword(resolve core.Resolve, verifier authContract.PasswordVe
 			return
 		}
 		if !ok {
-			httpx.Fail(c, ErrUnableToChangePassword)
+			httpx.Fail(c, errors.New("password was not changed"))
 			return
 		}
 
@@ -90,7 +89,7 @@ func handleUpdateMe(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		a, ok := actor.From(c.Request.Context())
 		if !ok {
-			httpx.Fail(c, errs.Unauthenticated("API001", "authentication required"))
+			httpx.Fail(c, httpx.ErrAuthRequired)
 			return
 		}
 
@@ -103,7 +102,7 @@ func handleUpdateMe(resolve core.Resolve) gin.HandlerFunc {
 		address, err := mail.ParseAddress(data.Email)
 		// already verified but still we should always check errors
 		if err != nil {
-			httpx.Fail(c, err)
+			httpx.Fail(c, httpx.Invalid(err))
 			return
 		}
 		identity, err := contract.ExecAccountChange(c.Request.Context(), resolve(), contract.AccountChange{
@@ -129,7 +128,7 @@ func handleDeleteAccount(resolve core.Resolve, cookies httpx.CookieConfig) gin.H
 	return func(c *gin.Context) {
 		a, ok := actor.From(c.Request.Context())
 		if !ok {
-			httpx.Fail(c, errs.Unauthenticated("API001", "authentication required"))
+			httpx.Fail(c, httpx.ErrAuthRequired)
 			return
 		}
 
@@ -137,8 +136,12 @@ func handleDeleteAccount(resolve core.Resolve, cookies httpx.CookieConfig) gin.H
 			IdentityID: a.IdentityID,
 		})
 
-		if !ok && err != nil {
-			httpx.Fail(c, errs.Unauthenticated("API001", "authentication required"))
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		if !ok {
+			httpx.Fail(c, errors.New("account was not deleted"))
 			return
 		}
 

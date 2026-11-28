@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
 	"gitlab.com/shaninalex/lumna/app/platform/database"
 	"gorm.io/gorm"
@@ -49,7 +48,7 @@ func (s *StageRepo) Create(ctx context.Context, stage domain.Stage) (domain.Stag
 
 func (s *StageRepo) Update(ctx context.Context, stage domain.Stage) error {
 	if stage.ID == 0 {
-		return errs.Validation("stage_id_required", "stage id is required to update a stage")
+		return errors.New("stage id is required to update a stage")
 	}
 	record := stageToRecord(stage)
 	res := s.db.From(ctx).Save(&record)
@@ -57,7 +56,7 @@ func (s *StageRepo) Update(ctx context.Context, stage domain.Stage) error {
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return errs.NotFound("stage_not_found", "stage not found")
+		return domain.ErrStageNotFound
 	}
 	return nil
 }
@@ -68,7 +67,7 @@ func (s *StageRepo) Get(ctx context.Context, stageId int) (domain.Stage, error) 
 		Where("id = ?", stageId).
 		First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return domain.Stage{}, errs.NotFound("stage_not_found", "stage not found")
+		return domain.Stage{}, domain.ErrStageNotFound
 	}
 	if err != nil {
 		return domain.Stage{}, err
@@ -97,7 +96,7 @@ func (s *StageRepo) Delete(ctx context.Context, stageId int) error {
 		return err
 	}
 	if r == 0 {
-		return errs.NotFound("stage_not_found", "stage not found")
+		return domain.ErrStageNotFound
 	}
 	return nil
 }

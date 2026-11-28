@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
 	"gitlab.com/shaninalex/lumna/app/platform/clock"
 	"gitlab.com/shaninalex/lumna/app/platform/database"
@@ -57,7 +56,7 @@ func (s *WorkingItemRepo) Create(ctx context.Context, wi domain.WorkItem) (domai
 
 func (s *WorkingItemRepo) Update(ctx context.Context, wi domain.WorkItem) error {
 	if wi.ID == 0 {
-		return errs.Validation("work_item_id_required", "work item id is required to update a work item")
+		return errors.New("work item id is required to update a work item")
 	}
 	record := workItemToRecord(wi)
 	res := s.db.From(ctx).Save(&record)
@@ -65,7 +64,7 @@ func (s *WorkingItemRepo) Update(ctx context.Context, wi domain.WorkItem) error 
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return errs.NotFound("work_item_not_found", "work item not found")
+		return domain.ErrWorkItemNotFound
 	}
 	return nil
 }
@@ -76,7 +75,7 @@ func (s *WorkingItemRepo) Get(ctx context.Context, itemId int) (domain.WorkItem,
 		Where("id = ?", itemId).
 		First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return domain.WorkItem{}, errs.NotFound("work_item_not_found", "work item not found")
+		return domain.WorkItem{}, domain.ErrWorkItemNotFound
 	}
 	if err != nil {
 		return domain.WorkItem{}, err
@@ -114,7 +113,7 @@ func (s *WorkingItemRepo) Assignment(ctx context.Context, identity, itemId int) 
 		return false, err
 	}
 	if r == 0 {
-		return false, errs.NotFound("work_item_assignment_not_found", "work item assignment not found")
+		return false, domain.ErrAssignmentNotFound
 	}
 	return false, nil
 }
@@ -127,7 +126,7 @@ func (s *WorkingItemRepo) Delete(ctx context.Context, itemId int) error {
 		return err
 	}
 	if r == 0 {
-		return errs.NotFound("work_item_not_found", "work item not found")
+		return domain.ErrWorkItemNotFound
 	}
 	return nil
 }

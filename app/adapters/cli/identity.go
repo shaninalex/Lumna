@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 	"gitlab.com/shaninalex/lumna/app/core"
 	"gitlab.com/shaninalex/lumna/app/core/actor"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/core/secure"
 	"gitlab.com/shaninalex/lumna/app/modules/identity/contract"
 )
@@ -45,7 +44,7 @@ func newCreateIdentityCmd(app core.Resolve) *cobra.Command {
 				Password: secure.Secret(password),
 			})
 			if err != nil {
-				return errs.Conflict("WSP", "unable to add identity to workspace")
+				return fmt.Errorf("create identity: %w", err)
 			}
 
 			fmt.Printf("Identity created: %s [%d]\n", profile.Email, profile.ID)

@@ -7,7 +7,6 @@ import (
 	"net/smtp"
 
 	elib "github.com/jordan-wright/email"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/platform/config"
 )
 
@@ -40,13 +39,7 @@ func (s *sender) Send(ctx context.Context, subject, html, txt string, receivers 
 
 	emailServerAddr := fmt.Sprintf("%s:%v", smtpHost, smtpPort)
 	if err := m.Send(emailServerAddr, smtp.PlainAuth("", smtpUser, smtpPass.Reveal(), smtpHost)); err != nil {
-		return errs.Platform(
-			"EML03",
-			fmt.Sprintf(
-				"failed to send email: subject=%q, to=%v: %s",
-				subject, receivers, err.Error(),
-			),
-		)
+		return fmt.Errorf("send email: subject=%q, to=%v: %w", subject, receivers, err)
 	}
 	return nil
 }

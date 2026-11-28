@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
+	"os"
 	"os/signal"
 	"sync"
 	"syscall"
@@ -18,6 +18,7 @@ import (
 	"gitlab.com/shaninalex/lumna/app/adapters/web"
 	"gitlab.com/shaninalex/lumna/app/adapters/ws"
 	"gitlab.com/shaninalex/lumna/app/core"
+	"gitlab.com/shaninalex/lumna/app/core/errs"
 )
 
 // appRef resolves the application after PersistentPreRunE has built it.
@@ -52,8 +53,13 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 			}
 
 			// router and routes registration
-			router := gin.Default()
-			router.Use(httpx.LoggingMiddleware())
+			log := app().Log
+			router := gin.New()
+			router.Use(
+				httpx.RequestIDMiddleware(),
+				httpx.LoggingMiddleware(log),
+				httpx.RecoveryMiddleware(log),
+			)
 
 			// CSRF: in front of every route, so the server-rendered forms
 			// (/setup, /invitation/password) are covered along with the API.
@@ -71,10 +77,11 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 				Handler: router,
 			}
 
-			log.Printf("Run server on :%d\n", cfg.Int("serve.port"))
+			log.Info("server started", "addr", srv.Addr)
 			go func() {
 				if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-					log.Fatalf("listen: %s\n", err)
+					log.Error("listen", errs.Attr(err))
+					os.Exit(1)
 				}
 			}()
 
@@ -84,7 +91,7 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 			defer cancel()
 
 			if err := srv.Shutdown(shutdownCtx); err != nil {
-				log.Println("Server forced to shutdown:", err)
+				log.Error("server forced to shutdown", errs.Attr(err))
 			}
 
 			workersDone := make(chan struct{})
@@ -96,10 +103,10 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 			select {
 			case <-workersDone:
 			case <-shutdownCtx.Done():
-				log.Println("Workers did not stop in time")
+				log.Warn("workers did not stop in time")
 			}
 
-			log.Println("Server exiting")
+			log.Info("server exiting")
 		},
 	}
 

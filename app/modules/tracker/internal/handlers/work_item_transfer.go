@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"gitlab.com/shaninalex/lumna/app/core/bus"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
 	"gitlab.com/shaninalex/lumna/app/platform/clock"
@@ -38,7 +37,7 @@ func (s *WorkItemTransfer) Handle(ctx context.Context, cmd contract.WorkItemTran
 	}
 
 	if stage.ScopeID != cmd.ScopeId {
-		return contract.WorkItemView{}, errs.Validation("stage_scope_mismatch", "stage does not belong to this scope")
+		return contract.WorkItemView{}, domain.ErrStageScopeMismatch
 	}
 
 	r, err := s.items.Get(ctx, cmd.WorkItemId)

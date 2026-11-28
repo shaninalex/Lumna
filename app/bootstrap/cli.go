@@ -3,6 +3,8 @@ package bootstrap
 import (
 	"context"
 	"fmt"
+	"os"
+	"runtime/debug"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -18,17 +20,16 @@ func RunCLI(assets Assets) int {
 
 	defer func() {
 		if r := recover(); r != nil {
-			err, ok := r.(*errs.Error)
-			if ok {
-				fmt.Printf("Error: %s - %s\nExit with: %d\n", err.Code, err.Message, err.Kind)
-				return
-			}
-			fmt.Println("Error: ", r)
+			fmt.Fprintf(os.Stderr, "panic: %v\n%s", r, debug.Stack())
 		}
 	}()
 
 	if err := root.Execute(); err != nil {
-		fmt.Println(err)
+		if code := errs.CodeOf(err); code != "" {
+			fmt.Fprintf(os.Stderr, "Error [%s]: %s\n", code, err)
+		} else {
+			fmt.Fprintf(os.Stderr, "Error: %s\n", err)
+		}
 		return 1
 	}
 	return 0

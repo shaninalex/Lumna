@@ -3,12 +3,10 @@ package task
 import (
 	"encoding/json"
 	"fmt"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
 	"gitlab.com/shaninalex/lumna/app/core"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/contract"
 )
 
@@ -23,7 +21,7 @@ func Register(resolve core.Resolve, router *gin.RouterGroup) {
 
 func handleList(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Query("board_id"))
+		id, err := httpx.GetQueryInt(c, "board_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -82,7 +80,7 @@ func handleBoardAction(resolve core.Resolve) gin.HandlerFunc {
 		case boardActionMoveTask:
 			var action boardActionMoveTaskDTO
 			if err := json.Unmarshal(data.Data, &action); err != nil {
-				httpx.Fail(c, err)
+				httpx.Fail(c, httpx.Invalid(err))
 				return
 			}
 			actionMoveWorkItem(c, resolve, action)
@@ -91,7 +89,7 @@ func handleBoardAction(resolve core.Resolve) gin.HandlerFunc {
 		case boardActionMoveColumn:
 			var action boardActionMoveColumnDTO
 			if err := json.Unmarshal(data.Data, &action); err != nil {
-				httpx.Fail(c, err)
+				httpx.Fail(c, httpx.Invalid(err))
 				return
 			}
 			actionMoveColumn(c, resolve, action)
@@ -100,14 +98,14 @@ func handleBoardAction(resolve core.Resolve) gin.HandlerFunc {
 		case boardActionChangeStage:
 			var action boardActionTransferTaskDTO
 			if err := json.Unmarshal(data.Data, &action); err != nil {
-				httpx.Fail(c, err)
+				httpx.Fail(c, httpx.Invalid(err))
 				return
 			}
 			actionTransferWorkItem(c, resolve, action)
 			return
 
 		default:
-			httpx.Fail(c, errs.Validation("unknown_board_action", "unknown board action"))
+			httpx.Fail(c, httpx.Invalid(errInvalidBoardAction))
 			return
 		}
 	}

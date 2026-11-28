@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"net/mail"
 	"time"
 
@@ -47,11 +47,11 @@ func (s *EmailRepository) Create(ctx context.Context, entry domain.Email) error 
 func (s *EmailRepository) Update(ctx context.Context, entry domain.Email) error {
 	record := toRecordEntry(entry)
 	rows, err := gorm.G[recordEmail](s.db.From(ctx)).Updates(ctx, record)
+	if err != nil {
+		return fmt.Errorf("update email entry %d: %w", record.ID, err)
+	}
 	if rows <= 0 {
 		return domain.EntryWasNotFoundError
-	}
-	if err != nil {
-		return errors.Join(domain.EntryWasNotUpdatedError, err)
 	}
 	return nil
 }

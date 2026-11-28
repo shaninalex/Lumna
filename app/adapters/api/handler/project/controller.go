@@ -1,8 +1,6 @@
 package project
 
 import (
-	"strconv"
-
 	"github.com/gin-gonic/gin"
 	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
 	"gitlab.com/shaninalex/lumna/app/core"
@@ -19,7 +17,7 @@ func Register(resolve core.Resolve, router *gin.RouterGroup) {
 
 func handleList(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Query("workspace_id"))
+		id, err := httpx.GetQueryInt(c, "workspace_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -83,7 +81,7 @@ func handleCreate(resolve core.Resolve) gin.HandlerFunc {
 
 func handleUpdate(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Param("project_id"))
+		id, err := httpx.GetParamInt(c, "project_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -118,7 +116,7 @@ func handleUpdate(resolve core.Resolve) gin.HandlerFunc {
 
 func handleDelete(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Param("project_id"))
+		id, err := httpx.GetParamInt(c, "project_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return

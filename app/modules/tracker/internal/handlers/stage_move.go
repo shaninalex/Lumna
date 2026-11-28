@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"gitlab.com/shaninalex/lumna/app/core/bus"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
 	"gitlab.com/shaninalex/lumna/app/platform/clock"
@@ -31,7 +30,7 @@ func (s *StageMove) Handle(ctx context.Context, cmd contract.StageMove) (contrac
 	}
 
 	if stage.ScopeID != cmd.ScopeId {
-		return contract.StageView{}, errs.Validation("stage_scope_mismatch", "stage does not belong to this scope")
+		return contract.StageView{}, domain.ErrStageScopeMismatch
 	}
 
 	stage.UpdatePosition(cmd.Position, s.clock.Now())

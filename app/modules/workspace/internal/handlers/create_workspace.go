@@ -2,10 +2,10 @@ package handlers
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 
 	"gitlab.com/shaninalex/lumna/app/core/actor"
+	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/workspace/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/workspace/internal/domain"
 	"gitlab.com/shaninalex/lumna/app/platform/clock"
@@ -40,7 +40,7 @@ func (s *CreateWorkspace) Handle(ctx context.Context, cmd contract.CreateWorkspa
 			Role:        "admin", // TODO: global enum
 		})
 		if err != nil {
-			s.log.Error(errors.Join(domain.ErrUnableToAddUserToWorkspace, err).Error())
+			s.log.ErrorContext(ctx, "unable to add creator to workspace", errs.Attr(err))
 		}
 	}
 	return toWorkspaceView(workspace), nil

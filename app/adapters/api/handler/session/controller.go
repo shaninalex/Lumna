@@ -2,13 +2,11 @@ package session
 
 import (
 	"errors"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
 	"gitlab.com/shaninalex/lumna/app/core"
 	"gitlab.com/shaninalex/lumna/app/core/actor"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/auth/contract"
 )
 
@@ -18,15 +16,11 @@ func Register(resolve core.Resolve, router *gin.RouterGroup) {
 	router.PATCH("refresh-tokens/:id/revoke", handleRefreshTokenRevoke(resolve))
 }
 
-var (
-	ErrUnauthenticatedRequest = errs.Unauthenticated("SES01", "unauthenticated request")
-)
-
 func handleRefreshTokenList(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		a, ok := actor.From(c.Request.Context())
 		if !ok || a.IdentityID == 0 {
-			httpx.Fail(c, ErrUnauthenticatedRequest)
+			httpx.Fail(c, httpx.ErrAuthRequired)
 			return
 		}
 		refreshTokens, err := contract.AskRefreshTokensList(c.Request.Context(), resolve(), contract.RefreshTokensList{
@@ -48,7 +42,7 @@ func handleRefreshTokenList(resolve core.Resolve) gin.HandlerFunc {
 
 func handleRefreshTokenDelete(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		tokenId, err := strconv.Atoi(c.Param("id"))
+		tokenId, err := httpx.GetParamInt(c, "id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -74,7 +68,7 @@ func handleRefreshTokenDelete(resolve core.Resolve) gin.HandlerFunc {
 
 func handleRefreshTokenRevoke(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		tokenId, err := strconv.Atoi(c.Param("id"))
+		tokenId, err := httpx.GetParamInt(c, "id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return

@@ -3,6 +3,7 @@ package infra
 import (
 	"context"
 	"fmt"
+	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"log/slog"
 	"runtime/debug"
 	"time"
@@ -46,7 +47,8 @@ func (s *RefreshTokensCleaner) tick(ctx context.Context) {
 
 	tokens, err := s.repo.Expired(ctx, s.clk.Now())
 	if err != nil {
-		s.log.Error(err.Error())
+		s.log.ErrorContext(ctx, "[RefreshTokensCleaner]: unable to load expired tokens", errs.Attr(err))
+		return
 	}
 
 	if len(tokens) == 0 {
@@ -59,7 +61,8 @@ func (s *RefreshTokensCleaner) tick(ctx context.Context) {
 	}
 
 	if err = s.repo.RemoveBatch(ctx, ids); err != nil {
-		s.log.Error(err.Error())
+		s.log.ErrorContext(ctx, "[RefreshTokensCleaner]: unable to remove tokens", errs.Attr(err))
+		return
 	}
 
 	s.log.Info(fmt.Sprintf("[RefreshTokensCleaner]: removed %d tokens", len(tokens)))

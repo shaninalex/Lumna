@@ -53,8 +53,5 @@ func (s *Email) Sent(t time.Time) {
 }
 
 var (
-	EntryWasNotFoundError      = errs.NotFound("EML00", "email entry was not found")
-	EntryWasNotUpdatedError    = errs.Platform("EML01", "email entry was not updated")
-	ProcessorUnableToTickError = errs.Platform("EML02", "email processor unable to process tick entries batch")
-	EntryTypeUndefinedError    = errs.Platform("EML04", "email type is undefined")
+	EntryWasNotFoundError = errs.Define(errs.KindNotFound, "NOTIFICATIONS_EMAIL_NOT_FOUND", "email entry was not found")
 )

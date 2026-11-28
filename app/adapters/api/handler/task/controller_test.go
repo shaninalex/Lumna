@@ -240,6 +240,9 @@ func TestTaskController(t *testing.T) {
 				if len(resp.Errors) == 0 {
 					t.Fatalf("want error code %q, got no errors", tt.wantCode)
 				}
+				if got := resp.Errors[0].Code; got != tt.wantCode {
+					t.Errorf("error code = %q, want %q", got, tt.wantCode)
+				}
 			}
 
 			switch {

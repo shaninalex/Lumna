@@ -2,6 +2,9 @@ package user
 
 import (
 	"net/mail"
+
+	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
+	"gitlab.com/shaninalex/lumna/app/core/errs"
 )
 
 type profileDTO struct {
@@ -31,7 +34,7 @@ type accountChangeDTO struct {
 
 func (s accountChangeDTO) Verify() error {
 	if _, err := mail.ParseAddress(s.Email); err != nil {
-		return err
+		return httpx.ErrValidation.Wrap(err).WithDetails(errs.Fields{"email": "must be a valid email address"})
 	}
 
 	return nil

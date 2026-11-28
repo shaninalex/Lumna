@@ -47,23 +47,10 @@ func ReturnJSON(c *gin.Context, status int, data any, params ...any) {
 	c.JSON(status, resp)
 }
 
-func NewApiError(message string, meta any) ApiError {
-	s := ApiError{
-		Message: message,
-	}
-
-	if meta != nil {
-		s.Meta = meta
-	}
-
-	return s
-}
-
+// ApiError is the error a client gets.
 type ApiError struct {
-	Message string `json:"message"`
-	Meta    any    `json:"meta,omitempty"`
-}
-
-func (s ApiError) Error() string {
-	return s.Message
+	Code      string `json:"code"`
+	Message   string `json:"message"`
+	Meta      any    `json:"meta,omitempty"`
+	RequestID string `json:"request_id,omitempty"`
 }
