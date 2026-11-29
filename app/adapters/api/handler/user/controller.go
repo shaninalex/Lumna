@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	ErrPasswordsDoesNotMatch = errs.Define(errs.KindValidation, "USER_PASSWORDS_MISMATCH", "passwords does not match")
-	ErrPasswordToWeak        = errs.Define(errs.KindValidation, "USER_PASSWORD_TOO_WEAK", "password too weak")
+	ErrPasswordsDoesNotMatch = errs.Define(errs.KindValidation, "PASSWORDS_MISMATCH", "passwords does not match")
+	ErrPasswordToWeak        = errs.Define(errs.KindValidation, "PASSWORD_TOO_WEAK", "password too weak")
 )
 
 func Register(resolve core.Resolve, router *gin.RouterGroup, verifier authContract.PasswordVerifier, cookies httpx.CookieConfig) {

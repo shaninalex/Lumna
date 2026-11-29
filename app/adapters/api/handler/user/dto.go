@@ -1,10 +1,8 @@
 package user
 
 import (
-	"net/mail"
-
-	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
+	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/go-ozzo/ozzo-validation/is"
 )
 
 type profileDTO struct {
@@ -33,9 +31,7 @@ type accountChangeDTO struct {
 }
 
 func (s accountChangeDTO) Verify() error {
-	if _, err := mail.ParseAddress(s.Email); err != nil {
-		return httpx.ErrValidation.Wrap(err).WithDetails(errs.Fields{"email": "must be a valid email address"})
-	}
-
-	return nil
+	return validation.ValidateStruct(&s,
+		validation.Field(&s.Email, validation.Required, is.Email),
+	)
 }

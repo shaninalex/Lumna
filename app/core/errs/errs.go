@@ -80,22 +80,17 @@ func Defs() []Def {
 	return out
 }
 
-func (d Def) Kind() Kind      { return d.kind }
-func (d Def) Code() string    { return d.code }
-func (d Def) Message() string { return d.msg }
-func (d Def) Error() string   { return d.code + ": " + d.msg }
-
-func (d Def) New() *Error { return newError(d, nil) }
-
+func (d Def) Kind() Kind              { return d.kind }
+func (d Def) Code() string            { return d.code }
+func (d Def) Message() string         { return d.msg }
+func (d Def) Error() string           { return d.code + ": " + d.msg }
+func (d Def) New() *Error             { return newError(d, nil) }
 func (d Def) Wrap(cause error) *Error { return newError(d, cause) }
-
 func (d Def) WithDetails(details any) *Error {
 	e := newError(d, nil)
 	e.details = details
 	return e
 }
-
-// ===== Error =====
 
 // Error is one occurrence of a Def.
 type Error struct {
@@ -144,8 +139,6 @@ func (e *Error) Is(target error) bool {
 	return false
 }
 
-// ===== Inspecting =====
-
 // ErrInternal is what a user sees instead of any error they must not see.
 var ErrInternal = Define(KindInternal, "INTERNAL", "internal error")
 
@@ -157,9 +150,7 @@ type Public struct {
 	Details any
 }
 
-// PublicOf returns what a user may see of err. The outermost classified error
-// in the chain decides. Internal and unclassified errors become ErrInternal,
-// with no details.
+// PublicOf returns what a user may see of err.
 func PublicOf(err error) Public {
 	d, details, ok := classify(err)
 	if !ok || d.kind == KindInternal {

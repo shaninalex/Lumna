@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"gitlab.com/shaninalex/lumna/app/core/secure"
+	"gitlab.com/shaninalex/lumna/app/modules/identity/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/identity/internal/domain"
 )
 
@@ -28,7 +29,7 @@ func (a *Authenticator) VerifyPassword(ctx context.Context, email string, passwo
 	ident, err := a.identities.ByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			return 0, domain.ErrBadCredentials // Do not expose user existence!
+			return 0, contract.ErrInvalidCredentials // Do not expose user existence!
 		}
 		return 0, err
 	}
@@ -40,17 +41,17 @@ func (a *Authenticator) VerifyPassword(ctx context.Context, email string, passwo
 	cred, err := a.credentials.ByIdentityAndProvider(ctx, ident.ID, domain.EmailCredentialProvider)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
-			return 0, domain.ErrBadCredentials
+			return 0, contract.ErrInvalidCredentials
 		}
 		return 0, err
 	}
 
 	if cred.PasswordHash == "" {
-		return 0, domain.ErrBadCredentials
+		return 0, contract.ErrInvalidCredentials
 	}
 
 	if err := a.hasher.Verify(cred.PasswordHash, password.Reveal()); err != nil {
-		return 0, domain.ErrBadCredentials
+		return 0, contract.ErrInvalidCredentials
 	}
 
 	return ident.ID, nil
