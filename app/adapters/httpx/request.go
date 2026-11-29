@@ -1,7 +1,6 @@
 package httpx
 
 import (
-	"fmt"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -12,32 +11,36 @@ type Validatable interface {
 	Verify() error
 }
 
-var (
-	errUnsupportedMediaType = errs.Conflict("VLD000", "Content-Type must be application/json")
-)
-
 // BindPayload decodes a JSON body into payload and verifies it.
 func BindPayload[T Validatable](c *gin.Context, payload T) (T, error) {
 	var zero T
 	if c.ContentType() != "application/json" {
-		return zero, errUnsupportedMediaType
+		return zero, ErrUnsupportedMediaType
 	}
 	if err := c.ShouldBindJSON(&payload); err != nil {
-		return zero, errs.Validation("VLD002", "invalid payload", err.Error())
+		return zero, Invalid(err)
 	}
 	if err := payload.Verify(); err != nil {
-		return zero, err
+		return zero, Invalid(err)
 	}
 
 	return payload, nil
 }
 
+// GetParamInt reads an integer path parameter.
 func GetParamInt(c *gin.Context, name string) (int, error) {
-	v, err := strconv.Atoi(c.Param(name))
+	return parseInt(name, c.Param(name))
+}
+
+// GetQueryInt reads an integer query parameter.
+func GetQueryInt(c *gin.Context, name string) (int, error) {
+	return parseInt(name, c.Query(name))
+}
+
+func parseInt(name, raw string) (int, error) {
+	v, err := strconv.Atoi(raw)
 	if err != nil {
-		return 0, errs.Validation("VLD001", "Validation error", map[string]any{
-			name: fmt.Sprintf("%s is in wrong type", name),
-		})
+		return 0, ErrValidation.Wrap(err).WithDetails(errs.Fields{name: "must be an integer"})
 	}
 	return v, nil
 }

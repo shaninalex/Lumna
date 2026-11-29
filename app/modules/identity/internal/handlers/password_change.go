@@ -31,7 +31,7 @@ func (s *PasswordChange) Handle(ctx context.Context, cmd contract.PasswordChange
 	// change password should be ONLY via authorized action
 	a, ok := actor.From(ctx)
 	if !ok || a.IdentityID == 0 || a.IdentityID != identity.ID {
-		return false, domain.ErrBadCredentials
+		return false, contract.ErrInvalidCredentials
 	}
 
 	hash, err := s.hasher.Hash(cmd.Password.Reveal())

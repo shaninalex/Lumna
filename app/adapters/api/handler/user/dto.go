@@ -1,7 +1,8 @@
 package user
 
 import (
-	"net/mail"
+	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/go-ozzo/ozzo-validation/is"
 )
 
 type profileDTO struct {
@@ -30,9 +31,7 @@ type accountChangeDTO struct {
 }
 
 func (s accountChangeDTO) Verify() error {
-	if _, err := mail.ParseAddress(s.Email); err != nil {
-		return err
-	}
-
-	return nil
+	return validation.ValidateStruct(&s,
+		validation.Field(&s.Email, validation.Required, is.Email),
+	)
 }

@@ -3,8 +3,8 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
 	"gitlab.com/shaninalex/lumna/app/platform/database"
 	"gorm.io/gorm"
@@ -44,7 +44,7 @@ func (s *ScopeRepo) Create(ctx context.Context, scope domain.Scope) (domain.Scop
 
 func (s *ScopeRepo) Update(ctx context.Context, scope domain.Scope) error {
 	if scope.ID == 0 {
-		return errs.Validation("scope_id_required", "scope id is required to update a scope")
+		return errors.New("scope id is required to update a scope")
 	}
 	record := scopeToRecord(scope)
 	res := s.db.From(ctx).Save(&record)
@@ -52,7 +52,7 @@ func (s *ScopeRepo) Update(ctx context.Context, scope domain.Scope) error {
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return errs.NotFound("scope_not_found", "scope not found")
+		return domain.ErrScopeNotFound
 	}
 	return nil
 }

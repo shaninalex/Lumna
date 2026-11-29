@@ -18,9 +18,10 @@ export interface Error {
     meta?: unknown;
 
     // code - uppercase underscored error code
-    // for example: AUTH_USER_NOT_FOUND, PROJECT_NOT_FOUND
-    // Need for error handlers
     code: string;
+
+    // id of the request in the server log
+    request_id?: string;
 }
 
 export function fromErrorResponse(resp: HttpErrorResponse): Error[] {

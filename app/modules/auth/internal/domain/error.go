@@ -3,13 +3,12 @@ package domain
 import "gitlab.com/shaninalex/lumna/app/core/errs"
 
 var (
-	ErrBadCredentials      = errs.Unauthenticated("AUTH001", "invalid credentials")
-	ErrTokenUnknown        = errs.Unauthenticated("AUTH002", "refresh token is not recognized")
-	ErrTokenExpired        = errs.Unauthenticated("AUTH003", "refresh token has expired")
-	ErrTokenRevoked        = errs.Unauthenticated("AUTH004", "refresh token has been revoked")
-	ErrEmptyToken          = errs.Validation("AUTH005", "refresh token is empty")
-	ErrBadAccessToken      = errs.Unauthenticated("AUTH006", "access token is missing or invalid")
-	ErrAccessClaimsInvalid = errs.Validation("AUTH007", "invalid access claims")
-	ErrTokenNotBelongs     = errs.NotFound("AUTH008", "token not belongs to given actor")
-	ErrNotFound            = errs.NotFound("AUTH009", "not found")
+	ErrTokenUnknown        = errs.Define(errs.KindUnauthenticated, "REFRESH_TOKEN_UNKNOWN", "refresh token is not recognized")
+	ErrTokenExpired        = errs.Define(errs.KindUnauthenticated, "REFRESH_TOKEN_EXPIRED", "refresh token has expired")
+	ErrTokenRevoked        = errs.Define(errs.KindUnauthenticated, "REFRESH_TOKEN_REVOKED", "refresh token has been revoked")
+	ErrEmptyToken          = errs.Define(errs.KindValidation, "REFRESH_TOKEN_EMPTY", "refresh token is empty")
+	ErrBadAccessToken      = errs.Define(errs.KindUnauthenticated, "ACCESS_TOKEN_INVALID", "access token is missing or invalid")
+	ErrAccessClaimsInvalid = errs.Define(errs.KindValidation, "ACCESS_CLAIMS_INVALID", "invalid access claims")
+	ErrTokenNotBelongs     = errs.Define(errs.KindNotFound, "REFRESH_TOKEN_NOT_OWNED", "token not belongs to given actor")
+	ErrNotFound            = errs.Define(errs.KindNotFound, "REFRESH_TOKEN_NOT_FOUND", "refresh token not found")
 )

@@ -27,7 +27,7 @@ func (s *AccountChange) Handle(ctx context.Context, cmd contract.AccountChange) 
 	// account change should be possible ONLY via authorized action by the account itself
 	a, ok := actor.From(ctx)
 	if !ok || a.IdentityID == 0 || a.IdentityID != identity.ID {
-		return contract.ProfileView{}, domain.ErrBadCredentials
+		return contract.ProfileView{}, contract.ErrInvalidCredentials
 	}
 
 	identity.Email = cmd.Email.Address

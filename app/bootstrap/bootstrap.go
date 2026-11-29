@@ -61,8 +61,8 @@ func New(cfg config.Interface, assets Assets) (*Instance, error) {
 	hub := realtime.NewHub(64)
 
 	// ======= Core =======
-	write := []bus.Middleware{pmw.Transaction(db)}
-	read := []bus.Middleware{}
+	write := []bus.Middleware{pmw.ErrorContext(), pmw.Transaction(db)}
+	read := []bus.Middleware{pmw.ErrorContext()}
 
 	c := &core.App{
 		Commands: bus.NewCommandBus(write...),

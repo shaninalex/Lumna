@@ -1,8 +1,6 @@
 package board
 
 import (
-	"strconv"
-
 	"github.com/gin-gonic/gin"
 	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
 	"gitlab.com/shaninalex/lumna/app/core"
@@ -16,7 +14,7 @@ func Register(resolve core.Resolve, router *gin.RouterGroup) {
 
 func handleList(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Query("project_id"))
+		id, err := httpx.GetQueryInt(c, "project_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return

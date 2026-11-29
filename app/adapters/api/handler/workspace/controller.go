@@ -1,13 +1,10 @@
 package workspace
 
 import (
-	"strconv"
-
 	"github.com/gin-gonic/gin"
 	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
 	"gitlab.com/shaninalex/lumna/app/core"
 	"gitlab.com/shaninalex/lumna/app/core/actor"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"gitlab.com/shaninalex/lumna/app/modules/workspace/contract"
 )
 
@@ -99,7 +96,7 @@ func handleCreateInvitation(resolve core.Resolve) gin.HandlerFunc {
 
 func handleWorkspaceMembers(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Param("workspace_id"))
+		id, err := httpx.GetParamInt(c, "workspace_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -121,7 +118,7 @@ func handleWorkspaceMembers(resolve core.Resolve) gin.HandlerFunc {
 
 func handleInvitationsList(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Param("workspace_id"))
+		id, err := httpx.GetParamInt(c, "workspace_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -144,7 +141,7 @@ func handleInvitationsList(resolve core.Resolve) gin.HandlerFunc {
 
 func handleInvitationDelete(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		invitationId, err := strconv.Atoi(c.Param("invitation_id"))
+		invitationId, err := httpx.GetParamInt(c, "invitation_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -162,7 +159,7 @@ func handleInvitationDelete(resolve core.Resolve) gin.HandlerFunc {
 
 func handleInvitationRevoke(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		invitationId, err := strconv.Atoi(c.Param("invitation_id"))
+		invitationId, err := httpx.GetParamInt(c, "invitation_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
@@ -180,14 +177,14 @@ func handleInvitationRevoke(resolve core.Resolve) gin.HandlerFunc {
 
 func handleWorkspaceDelete(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		workspaceID, err := strconv.Atoi(c.Param("workspace_id"))
+		workspaceID, err := httpx.GetParamInt(c, "workspace_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
 		}
 		a, ok := actor.From(c.Request.Context())
 		if !ok || a.IdentityID <= 0 {
-			httpx.Fail(c, errs.Unauthenticated("API", "authentication required"))
+			httpx.Fail(c, httpx.ErrAuthRequired)
 			return
 		}
 

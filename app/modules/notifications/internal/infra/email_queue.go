@@ -3,6 +3,7 @@ package infra
 import (
 	"context"
 	"fmt"
+	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"log/slog"
 	"runtime/debug"
 	"time"
@@ -62,7 +63,7 @@ func (s *EmailDispatcher) tick(ctx context.Context) {
 	}()
 	entries, err := s.repo.PendingEmails(ctx)
 	if err != nil {
-		s.log.Error(fmt.Sprintf("[EmailDispatcher]: unable to load pending emails: %s", err.Error()))
+		s.log.ErrorContext(ctx, "[EmailDispatcher]: unable to load pending emails", errs.Attr(err))
 		return
 	}
 	s.log.Info(fmt.Sprintf("[EmailDispatcher]: %d emails are going to send", len(entries)))
@@ -87,14 +88,14 @@ func (s *EmailDispatcher) processEntry(ctx context.Context, entry domain.Email) 
 
 			entry.Failed(msg)
 			if err := s.repo.Update(ctx, entry); err != nil {
-				s.log.Error(err.Error())
+				s.log.ErrorContext(ctx, "[EmailDispatcher]: unable to save email status", "email_id", entry.ID, errs.Attr(err))
 			}
 		}
 	}()
 
 	if err := s.sender.Send(ctx, entry.Subject, entry.Html, entry.Text, entry.Receivers); err != nil {
 		msg := err.Error()
-		s.log.Error(msg)
+		s.log.ErrorContext(ctx, "[EmailDispatcher]: unable to send email", "email_id", entry.ID, errs.Attr(err))
 		if entry.Attempts == MaxSendAttemptsAmount {
 			entry.Failed(msg)
 		} else {
@@ -102,14 +103,14 @@ func (s *EmailDispatcher) processEntry(ctx context.Context, entry domain.Email) 
 		}
 
 		if err = s.repo.Update(ctx, entry); err != nil {
-			s.log.Error(err.Error())
+			s.log.ErrorContext(ctx, "[EmailDispatcher]: unable to save email status", "email_id", entry.ID, errs.Attr(err))
 		}
 		return
 	}
 
 	entry.Sent(s.clock.Now())
 	if err := s.repo.Update(ctx, entry); err != nil {
-		s.log.Error(err.Error())
+		s.log.ErrorContext(ctx, "[EmailDispatcher]: unable to save email status", "email_id", entry.ID, errs.Attr(err))
 	}
 	s.log.Info(fmt.Sprintf("[EmailDispatcher]: sent. Type=%s receivers=%v", entry.Type, entry.Receivers))
 }

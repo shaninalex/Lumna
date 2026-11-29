@@ -3,7 +3,8 @@ package auth
 import (
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
+	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
+	identity "gitlab.com/shaninalex/lumna/app/modules/identity/contract"
 )
 
 type passwordLoginDTO struct {
@@ -17,7 +18,7 @@ func (a passwordLoginDTO) Verify() error {
 		validation.Field(&a.Password, validation.Required),
 	)
 	if err != nil {
-		return errs.Unauthenticated("AUTH001", "invalid credentials", err)
+		return identity.ErrInvalidCredentials.Wrap(err).WithDetails(httpx.FieldsOf(err))
 	}
 
 	return nil
