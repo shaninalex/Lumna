@@ -1,59 +1,42 @@
-# Frontend
+# Lumna Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.2.
+Angular 22 single-page application for Lumna, embedded into the Go binary at build time.
 
-## Development server
+## Tech Stack
 
-To start a local development server, run:
+- **Framework:** Angular 22 (standalone components)
+- **State management:** NgRx (`@ngrx/store`, `@ngrx/effects`, `@ngrx/entity`, `@ngrx/signals`)
+- **UI & Styling:** Angular Material + custom token-based SCSS (`src/styles/`)
+- **Rich Text:** `ngx-editor`
+- **Testing & Linting:** Vitest, ESLint (`angular-eslint`), Prettier
 
-```bash
-ng serve
+## Project Structure
+
+Organized following a Feature-Sliced Design (FSD) layout under `src/app/`:
+
+```text
+src/app/
+├── core/       # App-wide services, auth interceptors, WebSocket client, global store
+├── entities/   # Domain models, DTOs, entity state & selectors
+├── features/   # User interactions (task edit, drag-and-drop, assignments, filters)
+├── widgets/    # Composed UI blocks (kanban board, navigation, modals, activity feed)
+├── pages/      # Routed page views
+└── shared/     # Reusable UI primitives, pipes, directives, utilities
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Commands
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Run from `frontend/` (or with `yarn --cwd=./frontend <script>` from the repo root):
 
 ```bash
-ng generate component component-name
+yarn install      # Install dependencies
+yarn start        # Start dev server at http://localhost:4200 (proxied via proxy.conf.json)
+yarn build        # Production build into ../resources/frontend_build/dist
+yarn watch        # Development build in watch mode
+yarn test         # Run unit tests with Vitest
+yarn lint         # Run ESLint across src/
+yarn lint:fix     # Auto-fix ESLint issues
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+> **Note:** `yarn build` outputs directly into `../resources/frontend_build/dist`, which is
+> embedded into the Go binary when running `make build` from the repository root.

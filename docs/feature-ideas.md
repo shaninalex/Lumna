@@ -1,70 +1,59 @@
-### RabbitMQ
+# Feature Ideas & Parking Lot
 
-Use queue providers so we can use in memory channel based queue and event system 
-OR external driver - RabbitMQ
+This file tracks unscheduled ideas, future Phase 7 ecosystem candidates, and notes on ideas
+that have been promoted into [ROADMAP.md](../ROADMAP.md).
 
-### ~~Connect different types of database~~
+## Promoted to Roadmap (v1.0.0 Foundation — Phases 1–5)
 
-~~Update schema definitions and make different database providers - SQLite3, Postgres,
-MySQL. *(its even possible single json file instead of db, since data schema is 
-not very complicated)*~~ - *Only Postgres.*  
+The following ideas originally lived here and are now scheduled in [ROADMAP.md](../ROADMAP.md):
 
-### Db backup
+- **RabbitMQ & pluggable event queue** → Phase 1.3 & [docs/events-and-outbox.md](events-and-outbox.md)
+- **Database engine & delivery strategy (Postgres vs Turso/libSQL, Docker, `.deb`/`.rpm`, `AppImage`)** → Phase 1.5, Phase 5.4 & [ADR-0001](adr/0001-database-and-distribution.md)
+- **Self-written OAuth 2.0 & RBAC roles/permissions** → Phase 2 & [docs/security.md](security.md)
+- **File attachments, full task comments, avatars & custom icons** → Phase 3 & [docs/agile-and-tracker.md](agile-and-tracker.md)
+- **Full Agile (sprints, backlog, estimates, relations), tags, search, Table & Calendar views, Google Calendar sync** → Phase 4 & [docs/agile-and-tracker.md](agile-and-tracker.md)
+- **Agent-ready CLI & Hugo documentation site** → Phase 5 & [docs/cli.md](cli.md), [docs/docs-site.md](docs-site.md)
 
-Export database as an json file. Since we use adapters for API, we can use them for this.
+## Promoted to Extensions (Phase 6)
 
-### Webhooks
+- **Plugins / Lua runtime & marketplace** — Safe sandboxed scripting loaded via manifest + Host API
+- **Webhooks & external integrations** — Outbound webhooks, GitHub/GitLab commit & MR linking, Discord/Slack/Telegram notifications
+- **Optional extraction of Google Calendar / Outlook Calendar sync** into official extensions
 
-Register webhooks and send request.
+---
 
-### Pages, notes, markdown editor, documentation
+## Future Ideas (Phase 7 & Parking Lot)
 
-### Emails and custom email templates
+### Pages, Notes & Knowledge Base
+Built-in project documentation and notes with a modern Markdown editor (replacing or upgrading
+`ngx-editor`), linked directly to projects and work items.
 
-### Add background image like in trello (?)
+### Terminal UI (TUI) Mode
+A full interactive terminal interface styled after LazyGit — implemented as a dedicated adapter
+in `app/adapters/tui` talking to module contracts or the remote HTTP API without requiring a
+browser. Includes `man`-like built-in command documentation.
 
-Background image, color or gradient
+### Standalone Desktop App
+Rather than a separate PyQt6 rewrite, package the Angular UI in a lightweight standalone window
+(e.g., Wails / system WebView) paired with an `AppImage` or native OS installer.
 
-### timer, pomodoro timer working mode
+### Time Tracking & Pomodoro Mode
+Built-in timer and Pomodoro working mode with start/stop logs attached to work items and
+browser notifications — strong candidate to build as one of the first official Lua extensions.
 
-In that mode - timer will stop and start via pomodoro timer logic and send browser notifications about it's current status Also notifications.
+### Browser Extension
+Quick-capture extension to create a task or note on the fly (including capturing a screenshot
+and URL during a meeting or UI review).
 
-### Browser extension.
+### Data Export, Backup & Migration Tools
+- Full workspace export/import as portable JSON via the application layer.
+- Importers from Trello, Jira, Linear, and GitLab Issues.
 
-Not just a timer. Like an easy way to set a new task ( via screenshot and task name on a fly ).
-Imagine you need to review new user interface or write a task or note during meeting
+### Custom Email Templates & Board Personalization
+- Customizable HTML/text templates for system notifications and invitations.
+- Optional board background images, solid colors, or gradients (Trello-style).
 
-### Cli mode
-
-Terminal ui, full cli mode without any web related things - sockets and http routers. Should looks like LazyGit *( just new adapter in ./app/adapters )* 
-
-### Calendar
-
-Calendar for fast task/reminder/due-to assignments. Also import or sync google/outlook calendars
-
-### documentation
-
-add `man-like` documentation page. Big documentation text with all commands. Should gather that information from different packages and embed ( or not ) into binary. That's need's for terminal mode
-
-### Application Delivery
-
-localhost/docker/self-hosted/windows
-
-- *Described in road map*
-
-### OAuth2.0 integration/roles/permissions
-
-- *Described in road map*
-
-### Simple chat
-
-- *Need extend this idea, describe more. Do we really need this? What is that? Slack replacement or just comments under tasks, or conversations like in github ( which are technically still comments )*
-
-### Plugins
-
-Not sure what is that exactly... I like modularity that plugin architecture provide. New features just includes with new plugins that can be developed separately and load at start-time.
-- *Described in road map*
-
-### ~~PyQT6 desktop app~~
-
-- *May be just standalone browser window ( electorn like build for frontend )*
+### Reactions & Project Discussions
+- Emoji reactions on task comments.
+- Lightweight GitHub Discussions-style project conversations (distinct from a full Slack
+  real-time chat clone, which is likely out of scope for Lumna).
