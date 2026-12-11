@@ -107,4 +107,4 @@ Before committing, weigh how important **zero-dependency desktop (`AppImage`)** 
 - [ ] Run a focused spike comparing PostgreSQL (`pgx`) vs libSQL (`sqld`/embedded) on migrations,
       full-text search, and outbox throughput
 - [ ] Record the final decision in this ADR (change status from `Proposed` to `Accepted`)
-- [ ] Follow up with `ADR-0002` covering production migrations, backups, and recovery ([#53](https://gitlab.com/shaninalex/lumna/-/issues/53))
+- [ ] Follow up with `ADR-0003` covering production migrations, backups, and recovery ([#53](https://gitlab.com/shaninalex/lumna/-/issues/53))

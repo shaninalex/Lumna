@@ -43,7 +43,7 @@ See also: [Epic #41](https://gitlab.com/shaninalex/lumna/-/issues/41),
 - [x] Task due date (`due_to`) lost on update (#15)
 - [x] CSRF protection: SameSite cookies and content-type checks (#16)
 - [x] SQLite pragmas per connection (#17)
-- [ ] Frontend: refresh interceptor and session flow (#42)
+- [ ] Frontend: session auth interceptor and session flow (#42)
 - [ ] Frontend: kanban drag-and-drop loses moves (#44)
 
 ### 1.2 Core refactoring
@@ -73,7 +73,7 @@ See [docs/events-and-outbox.md](docs/events-and-outbox.md).
 - [ ] Standardize backend test setup with Ginkgo v2 + Gomega, shared DB/HTTP fixtures, and CI on every push (#39)
 - [ ] Regression test for every fixed bug
 - [ ] Unit & integration tests for critical subsystems:
-  - Auth & session lifecycle (login, refresh rotation, revocation, CSRF, authz/tenant isolation)
+  - Auth & session lifecycle (login, session rotation, sliding/absolute expiry, instant HTTP/WS revocation, CSRF, authz/tenant isolation)
   - Bus pipeline, transactions, and outbox delivery/rollback guarantees
   - Repository round-trip tests and migration up/down/up checks
   - Command handler & HTTP API contract tests
@@ -84,7 +84,7 @@ See [docs/events-and-outbox.md](docs/events-and-outbox.md).
 See [ADR-0001](docs/adr/0001-database-and-distribution.md).
 - [ ] Finalize database strategy: evaluate PostgreSQL-only vs Turso/libSQL vs dual-driver (SQLite/libSQL for local/desktop + Postgres for server/team) behind the persistence port
 - [ ] Finalize the core domain schema: proper types, indexes, constraints, and naming consistency (#32)
-- [ ] Define production migrations, backups, and broken-migration recovery policy (`ADR-0002`, #53)
+- [ ] Define production migrations, backups, and broken-migration recovery policy (`ADR-0003`, #53)
 - [ ] Decide desktop and self-hosted delivery targets (single Docker image, AppImage, `.deb` / `.rpm`) aligned with the chosen database strategy
 
 **Done when:** no open critical bugs, outbox + event broker port are working, key flows are
@@ -97,7 +97,12 @@ covered by automated tests running in CI on every push, and the database & distr
 Build a rock-solid, self-contained identity, access control, and security layer on top of
 Phase 1. Lumna avoids third-party SaaS auth tools — authentication is built directly in Go.
 
-See also: [docs/security.md](docs/security.md).
+See also: [docs/security.md](docs/security.md),
+[ADR-0002](docs/adr/0002-auth-and-sessions.md).
+
+> **Auth scope note:** Until Phase 5, Lumna uses **browser session authentication only** (stateful
+> opaque `HttpOnly` sessions for SPA + WebSockets). Personal Access Tokens (PATs) for remote CLI
+> and AI agents are introduced in Phase 5.1.
 
 ### 2.1 Roles & permissions
 - [ ] RBAC matrix as data (workspace owner/admin, member, guest/viewer) evaluated by a fail-closed policy middleware on the bus (#11)
@@ -110,11 +115,10 @@ See also: [docs/security.md](docs/security.md).
 - [ ] **Google OAuth 2.0 / OIDC login — self-written in Go** (direct Authorization Code + PKCE flow, `state` & `nonce` validation, JWKS ID-token verification; no third-party auth SaaS or black-box wrappers)
 - [ ] Just-in-time user provisioning and linking/unlinking multiple login methods on one account using the existing `credentials` table
 - [ ] Email case normalization and identity model cleanup (#21)
-- [ ] User management: profiles, deactivation, account deletion with re-authentication
-- [ ] Personal Access Tokens (PATs) / API keys for CLI, scripts, and AI agents (scoped permissions, expiration, revocation)
+- [ ] User management: profiles, deactivation, account deletion with re-authentication (`sudo_until`)
 
 ### 2.3 Session hardening & security audit
-- [ ] Session security: refresh token rotation, reuse detection (family revocation), active sessions management, revoke-all on password change (#20)
+- [ ] Stateful opaque server-side sessions replacing JWT/refresh tokens: sliding idle + absolute expiry, session rotation on privilege changes, active sessions management, instant HTTP & WebSocket revocation, sudo-mode re-auth, and revoke-all on password change (#20, [ADR-0002](docs/adr/0002-auth-and-sessions.md))
 - [ ] Login hardening: anti-enumeration, per-IP and per-account rate limiting, brute-force backoff (#22)
 - [ ] Full security audit & hardening pass (tracked in [docs/security.md](docs/security.md)):
   - Tenant isolation & IDOR audit across every HTTP/WS endpoint and CLI command
@@ -124,8 +128,8 @@ See also: [docs/security.md](docs/security.md).
   - Automated dependency & vulnerability scanning (`govulncheck`, `yarn audit`) in CI
 - [ ] Notifications: per-workspace inbox API, read/unread state, delivery state machine (#28)
 
-**Done when:** a team can sign in with self-written Google OAuth or password, every action is
-enforced by fail-closed RBAC, PATs work for API/CLI access, and the v1 security checklist passes.
+**Done when:** a team can sign in with self-written Google OAuth or password using hardened
+browser sessions, every action is enforced by fail-closed RBAC, and the v1 security checklist passes.
 
 ---
 
@@ -205,6 +209,7 @@ See also: [docs/cli.md](docs/cli.md), [docs/docs-site.md](docs/docs-site.md),
 [ADR-0001](docs/adr/0001-database-and-distribution.md).
 
 ### 5.1 Agent-ready CLI with full feature parity
+- [ ] **Personal Access Tokens (PATs) / API keys** (`lmn_pat_...` Bearer tokens, stored hashed, workspace- and permission-scoped, expiring, revocable) for remote CLI, scripts, and AI agents ([ADR-0002](docs/adr/0002-auth-and-sessions.md))
 - [ ] Dual operating mode:
   - **Operator / local mode** (direct DB/admin tasks: `serve`, `migrate`, backup/restore, password reset, role promotion)
   - **Client / remote mode** (talks to a running Lumna HTTP API using PAT auth, configurable profiles/contexts)

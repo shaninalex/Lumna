@@ -48,8 +48,8 @@ Lumna reliably from the terminal.
 ### 2. Full Feature Parity & Remote Mode (Phase 5.1)
 - **Dual mode:**
   - **Local / operator mode** (uses `--config` and talks to the DB directly for admin/server ops).
-  - **Remote / client mode** (talks to a running Lumna instance over HTTP using a Personal
-    Access Token from Phase 2, with named server profiles in `~/.config/lumna/`).
+  - **Remote / client mode** (talks to a running Lumna instance over HTTP using Personal Access
+    Tokens introduced in Phase 5, with named server profiles in `~/.config/lumna/`).
 - **Complete domain coverage:**
   - `work-item` (`list`, `get`, `create`, `update`, `move`, `assign`, `tag`, `link`, `delete`, `search`)
   - `comment` (`list`, `add`, `edit`, `delete`)

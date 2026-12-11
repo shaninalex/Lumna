@@ -22,6 +22,7 @@ docs, architecture decision records, and source material for the upcoming Hugo d
 ## Architecture Decision Records (ADRs)
 
 - [ADR-0001: Database Engine & Application Distribution](adr/0001-database-and-distribution.md) — Evaluating PostgreSQL vs Turso/libSQL vs dual-driver alongside Docker, `.deb`/`.rpm`, and `AppImage`
+- [ADR-0002: Authentication & Session Management](adr/0002-auth-and-sessions.md) — Stateful opaque browser sessions through Phase 4, self-written Google OAuth in Phase 2, and Personal Access Tokens in Phase 5
 
 ## Tooling & Interfaces
 
