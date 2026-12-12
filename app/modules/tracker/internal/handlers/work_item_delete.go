@@ -24,7 +24,7 @@ func (s *WorkItemDelete) Handle(ctx context.Context, cmd contract.WorkItemDelete
 	if err := s.repo.Delete(ctx, cmd.WorkItemId); err != nil {
 		return false, err
 	}
-	_ = s.bus.Publish(ctx, contract.WorkItemChanged{
+	_ = s.bus.Publish(ctx, contract.WorkItemDeleted{
 		WorkItemId: cmd.WorkItemId,
 		ActorId:    actorID(ctx),
 	})

@@ -63,7 +63,10 @@ func (s *StageRepo) Update(ctx context.Context, stage domain.Stage) error {
 
 func (s *StageRepo) Get(ctx context.Context, stageId int) (domain.Stage, error) {
 	record, err := gorm.G[stageRecord](s.db.From(ctx)).
-		Preload("WorkItems", nil).
+		Preload("WorkItems", func(db gorm.PreloadBuilder) error {
+			db.Order("rank ASC, id ASC")
+			return nil
+		}).
 		Where("id = ?", stageId).
 		First(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -77,8 +80,12 @@ func (s *StageRepo) Get(ctx context.Context, stageId int) (domain.Stage, error) 
 
 func (s *StageRepo) ListByScope(ctx context.Context, scopeId int) ([]domain.Stage, error) {
 	records, err := gorm.G[stageRecord](s.db.From(ctx)).
-		Preload("WorkItems", nil).
+		Preload("WorkItems", func(db gorm.PreloadBuilder) error {
+			db.Order("rank ASC, id ASC")
+			return nil
+		}).
 		Where("scope_id = ?", scopeId).
+		Order("position ASC, id ASC").
 		Find(ctx)
 	if err != nil {
 		return nil, err

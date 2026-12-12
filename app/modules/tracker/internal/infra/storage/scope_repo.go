@@ -59,8 +59,12 @@ func (s *ScopeRepo) Update(ctx context.Context, scope domain.Scope) error {
 
 func (s *ScopeRepo) ListByProject(ctx context.Context, projectId int) ([]domain.Scope, error) {
 	records, err := gorm.G[scopeRecord](s.db.From(ctx)).
-		Preload("Stages", nil).
+		Preload("Stages", func(db gorm.PreloadBuilder) error {
+			db.Order("position ASC, id ASC")
+			return nil
+		}).
 		Where("project_id = ?", projectId).
+		Order("created_at ASC, id ASC").
 		Find(ctx)
 	if err != nil {
 		return nil, err

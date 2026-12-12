@@ -87,6 +87,7 @@ func (s *WorkingItemRepo) ListByScope(ctx context.Context, scopeId int) ([]domai
 	records, err := gorm.G[workItemRecord](s.db.From(ctx)).
 		Preload("Assignees", nil).
 		Where("scope_id = ?", scopeId).
+		Order("rank ASC, id ASC").
 		Find(ctx)
 	if err != nil {
 		return nil, err

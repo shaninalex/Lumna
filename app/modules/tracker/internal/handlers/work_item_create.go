@@ -37,7 +37,7 @@ func (s *WorkItemCreate) Handle(ctx context.Context, cmd contract.WorkItemCreate
 	if err != nil {
 		return contract.WorkItemView{}, err
 	}
-	_ = s.bus.Publish(ctx, contract.WorkItemChanged{
+	_ = s.bus.Publish(ctx, contract.WorkItemCreated{
 		WorkItemId: w.ID,
 		ActorId:    actorID(ctx),
 	})
