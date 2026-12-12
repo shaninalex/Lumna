@@ -10,13 +10,13 @@ import (
 	"gitlab.com/shaninalex/lumna/app/modules/auth/contract"
 )
 
-func Register(resolve core.Resolve, cookies httpx.CookieConfig, router *gin.RouterGroup) {
-	router.POST("/login", HandleLogin(resolve, cookies))
+func Register(resolve core.Resolve, cookies httpx.CookieConfig, router *gin.RouterGroup, rateLimit gin.HandlerFunc) {
+	router.POST("/login", rateLimit, HandleLogin(resolve, cookies))
 	router.POST("/logout", handleLogout(resolve, cookies))
 }
 
-func RegisterPrivate(resolve core.Resolve, cookies httpx.CookieConfig, router *gin.RouterGroup) {
-	router.POST("/sudo", handleSudo(resolve, cookies))
+func RegisterPrivate(resolve core.Resolve, cookies httpx.CookieConfig, router *gin.RouterGroup, rateLimit gin.HandlerFunc) {
+	router.POST("/sudo", rateLimit, handleSudo(resolve, cookies))
 }
 
 func HandleLogin(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFunc {

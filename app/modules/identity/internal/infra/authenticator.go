@@ -34,10 +34,6 @@ func (a *Authenticator) VerifyPassword(ctx context.Context, email string, passwo
 		return 0, err
 	}
 
-	if !ident.Active {
-		return 0, domain.ErrNotActive
-	}
-
 	cred, err := a.credentials.ByIdentityAndProvider(ctx, ident.ID, domain.EmailCredentialProvider)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
@@ -54,6 +50,10 @@ func (a *Authenticator) VerifyPassword(ctx context.Context, email string, passwo
 		return 0, contract.ErrInvalidCredentials
 	}
 
+	if !ident.Active {
+		return 0, contract.ErrInvalidCredentials
+	}
+
 	return ident.ID, nil
 }
 
@@ -64,10 +64,6 @@ func (a *Authenticator) VerifyPasswordByID(ctx context.Context, identityID int, 
 			return contract.ErrInvalidCredentials
 		}
 		return err
-	}
-
-	if !ident.Active {
-		return domain.ErrNotActive
 	}
 
 	cred, err := a.credentials.ByIdentityAndProvider(ctx, ident.ID, domain.EmailCredentialProvider)
@@ -83,6 +79,10 @@ func (a *Authenticator) VerifyPasswordByID(ctx context.Context, identityID int, 
 	}
 
 	if err := a.hasher.Verify(cred.PasswordHash, password.Reveal()); err != nil {
+		return contract.ErrInvalidCredentials
+	}
+
+	if !ident.Active {
 		return contract.ErrInvalidCredentials
 	}
 

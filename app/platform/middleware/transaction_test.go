@@ -116,3 +116,31 @@ func TestNestedTransactionIsRejected(t *testing.T) {
 		t.Fatal("expected nested transaction to be rejected")
 	}
 }
+
+type noTxCmd struct{}
+
+func (noTxCmd) NoTx() {}
+
+func TestNoTxCommandSkipsTransactionMiddleware(t *testing.T) {
+	db := openDB(t)
+
+	b := bus.NewCommandBus(pmw.Transaction(db))
+	err := bus.RegisterCommand(b, func(ctx context.Context, _ noTxCmd) (bool, error) {
+		// If the middleware had opened a transaction, InTx would fail as nested.
+		_, err := db.InTx(ctx, func(txCtx context.Context) (any, error) {
+			return nil, db.From(txCtx).Exec("INSERT INTO notes (body) VALUES (?)", "scoped").Error
+		})
+		return err == nil, err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ok, err := bus.Execute[noTxCmd, bool](context.Background(), b, noTxCmd{})
+	if err != nil || !ok {
+		t.Fatalf("execute noTxCmd = (%v, %v), want (true, nil)", ok, err)
+	}
+	if got := countNotes(t, db); got != 1 {
+		t.Fatalf("rows = %d, want 1", got)
+	}
+}

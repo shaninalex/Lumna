@@ -2,6 +2,7 @@ package auth_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -17,6 +18,8 @@ import (
 	"gitlab.com/shaninalex/lumna/app/adapters/api/handler/auth"
 	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
 	"gitlab.com/shaninalex/lumna/app/bootstrap"
+	"gitlab.com/shaninalex/lumna/app/core/secure"
+	identityc "gitlab.com/shaninalex/lumna/app/modules/identity/contract"
 	"gitlab.com/shaninalex/lumna/app/test"
 )
 
@@ -119,7 +122,6 @@ var _ = Describe("Stateful session lifecycle", func() {
 			app.Bridges.SessionVerifier,
 			api.Config{SecureCookies: false},
 			router,
-			app.Bridges.PasswordVerifier,
 		)
 		ts := httptest.NewServer(router)
 		DeferCleanup(ts.Close)
@@ -274,6 +276,50 @@ var _ = Describe("Stateful session lifecycle", func() {
 		Expect(okRes).To(HaveHTTPStatus(http.StatusOK))
 		Expect(okRes.Cookies()).To(HaveLen(1))
 		Expect(okRes.Cookies()[0].Value).NotTo(Equal(first.Value))
+	})
+
+	It("rate limits repeated failed login attempts with 429", func() {
+		for range 10 {
+			res := postJSON(http.DefaultClient, baseURL+"/api/v1/auth/login", map[string]string{
+				"email":    "test@test.com",
+				"password": "wrong-password",
+			})
+			DeferCleanup(res.Body.Close)
+			Expect(res).To(HaveHTTPStatus(http.StatusUnauthorized))
+		}
+
+		limited := postJSON(http.DefaultClient, baseURL+"/api/v1/auth/login", map[string]string{
+			"email":    "test@test.com",
+			"password": "wrong-password",
+		})
+		DeferCleanup(limited.Body.Close)
+		Expect(limited).To(HaveHTTPStatus(http.StatusTooManyRequests))
+		body, _ := io.ReadAll(limited.Body)
+		Expect(string(body)).To(ContainSubstring(`"code":"RATE_LIMITED"`))
+	})
+
+	It("registers and logs in with a 100-character password and rejects passwords over 128 bytes", func() {
+		longPwd := strings.Repeat("a", 100)
+		_, err := identityc.ExecRegister(context.Background(), app.Core, identityc.Register{
+			Email:    "longpwd@test.com",
+			FullName: "Long Password User",
+			Password: secure.Secret(longPwd),
+		})
+		Expect(err).NotTo(HaveOccurred())
+
+		c := newTestClient()
+		loginClient(c, baseURL, "longpwd@test.com", longPwd)
+
+		tooLong := strings.Repeat("b", 129)
+		chg := postJSON(c, baseURL+"/api/v1/user/change-password", map[string]string{
+			"current_password": longPwd,
+			"password":         tooLong,
+			"password_confirm": tooLong,
+		})
+		DeferCleanup(chg.Body.Close)
+		Expect(chg).To(HaveHTTPStatus(http.StatusBadRequest))
+		body, _ := io.ReadAll(chg.Body)
+		Expect(string(body)).To(ContainSubstring(`"code":"PASSWORD_TOO_LONG"`))
 	})
 })
 

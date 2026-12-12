@@ -15,6 +15,7 @@ type AccountDelete struct {
 	credsRepo domain.CredentialRepo
 	hasher    domain.Hasher
 	events    *bus.EventBus
+	tx        domain.TxRunner
 	clock     clock.Clock
 }
 
@@ -23,6 +24,7 @@ func NewAccountDelete(
 	credsRepo domain.CredentialRepo,
 	hasher domain.Hasher,
 	events *bus.EventBus,
+	tx domain.TxRunner,
 	clk clock.Clock,
 ) *AccountDelete {
 	return &AccountDelete{
@@ -30,6 +32,7 @@ func NewAccountDelete(
 		credsRepo: credsRepo,
 		hasher:    hasher,
 		events:    events,
+		tx:        tx,
 		clock:     clk,
 	}
 }
@@ -53,18 +56,34 @@ func (s *AccountDelete) Handle(ctx context.Context, cmd contract.AccountDelete) 
 		return false, contract.ErrReauthRequired
 	}
 
-	if err := s.repo.Delete(ctx, cmd.IdentityID); err != nil {
-		return false, err
-	}
-
-	if s.events != nil {
-		if err := s.events.Publish(ctx, contract.IdentityDeleted{
-			IdentityID: cmd.IdentityID,
-			At:         now,
-		}); err != nil {
+	deleteAccount := func(txCtx context.Context) (any, error) {
+		if err := s.repo.Delete(txCtx, cmd.IdentityID); err != nil {
 			return false, err
 		}
+
+		if s.events != nil {
+			if err := s.events.Publish(txCtx, contract.IdentityDeleted{
+				IdentityID: cmd.IdentityID,
+				At:         now,
+			}); err != nil {
+				return false, err
+			}
+		}
+
+		return true, nil
 	}
 
-	return true, nil
+	if s.tx != nil {
+		out, err := s.tx.InTx(ctx, deleteAccount)
+		if err != nil {
+			return false, err
+		}
+		return out.(bool), nil
+	}
+
+	out, err := deleteAccount(ctx)
+	if err != nil {
+		return false, err
+	}
+	return out.(bool), nil
 }

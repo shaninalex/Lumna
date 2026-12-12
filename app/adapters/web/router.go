@@ -15,14 +15,14 @@ func RegisterWebRoutes(
 	cfg config.Interface,
 	resolve core.Resolve,
 	invitationVerifier authc.Verifier[authc.InvitationClaims],
-	passwordVerifier authc.PasswordVerifier,
 	router *gin.Engine,
 ) {
 	cookies := httpx.CookieConfig{Secure: cfg.SecureCookies()}
+	authLimit := httpx.NewRateLimiter(httpx.RateLimitConfig{}).Middleware()
 
 	if cfg.SetupEnabled() {
 		router.GET("/setup", setupIdentityMiddleware(resolve), handleSetup())
-		router.POST("/setup", setupIdentityMiddleware(resolve), handleSetupSubmit(resolve))
+		router.POST("/setup", authLimit, setupIdentityMiddleware(resolve), handleSetupSubmit(resolve))
 	}
 
 	if cfg.EmbedSPA() {
@@ -38,10 +38,10 @@ func RegisterWebRoutes(
 	if docsFS != nil {
 		router.StaticFS("/api-docs", http.FS(docsFS))
 	}
-	router.GET("/invitation/confirm", handleConfirmInvitation(resolve, cookies))
+	router.GET("/invitation/confirm", authLimit, handleConfirmInvitation(resolve, cookies))
 
 	// Everything after /confirm runs inside the invitation session it opened.
 	invitation := router.Group("/invitation", invitationSessionMiddleware(invitationVerifier))
 	invitation.GET("/password", handleCreatePassword())
-	invitation.POST("/password", handleAcceptInvitation(resolve, passwordVerifier, cookies))
+	invitation.POST("/password", authLimit, handleAcceptInvitation(resolve, cookies))
 }

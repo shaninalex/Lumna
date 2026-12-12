@@ -63,14 +63,14 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 				httpx.CrossOriginMiddleware(),
 			)
 
-			web.RegisterWebRoutes(cfg, resolve, app().Bridges.InvitationVerifier, app().Bridges.PasswordVerifier, router)
+			web.RegisterWebRoutes(cfg, resolve, app().Bridges.InvitationVerifier, router)
 			ws.RegisterWebsocketRoute(app().Realtime, app().Bridges.SessionVerifier, ws.Config{
 				AllowedOrigins: allowedWSOrigins(cfg),
 				SecureCookies:  cfg.SecureCookies(),
 			}, router)
 			api.RegisterApiRoutes(resolve, app().Bridges.SessionVerifier, api.Config{
 				SecureCookies: cfg.SecureCookies(),
-			}, router, app().Bridges.PasswordVerifier)
+			}, router)
 
 			srv := &http.Server{
 				Addr:    fmt.Sprintf(":%d", cfg.Int("serve.port")),

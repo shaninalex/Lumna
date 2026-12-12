@@ -14,6 +14,7 @@ var (
 	ErrUnsupportedMediaType = errs.Define(errs.KindUnsupported, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json")
 	ErrAuthRequired         = errs.Define(errs.KindUnauthenticated, "AUTH_REQUIRED", "authentication required")
 	ErrCrossOrigin          = errs.Define(errs.KindForbidden, "CROSS_ORIGIN_REJECTED", "cross-origin request rejected")
+	ErrRateLimited          = errs.Define(errs.KindRateLimited, "RATE_LIMITED", "too many requests")
 )
 
 var httpStatus = map[errs.Kind]int{

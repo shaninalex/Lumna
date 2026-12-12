@@ -15,6 +15,7 @@ type Register struct {
 }
 
 func (Register) Permission() (action string, scope int) { return "", 0 }
+func (Register) NoTx()                                  {}
 
 func ExecRegister(ctx context.Context, a *core.App, cmd Register) (ProfileView, error) {
 	return bus.Execute[Register, ProfileView](ctx, a.Commands, cmd)
@@ -27,6 +28,7 @@ type PasswordChange struct {
 }
 
 func (PasswordChange) Permission() (action string, scope int) { return "", 0 }
+func (PasswordChange) NoTx()                                  {}
 
 func ExecPasswordChange(ctx context.Context, a *core.App, cmd PasswordChange) (bool, error) {
 	return bus.Execute[PasswordChange, bool](ctx, a.Commands, cmd)
@@ -50,6 +52,7 @@ type AccountDelete struct {
 }
 
 func (AccountDelete) Permission() (action string, scope int) { return "", 0 }
+func (AccountDelete) NoTx()                                  {}
 
 func ExecAccountDelete(ctx context.Context, a *core.App, cmd AccountDelete) (bool, error) {
 	return bus.Execute[AccountDelete, bool](ctx, a.Commands, cmd)

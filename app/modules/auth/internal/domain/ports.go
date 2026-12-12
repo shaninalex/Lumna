@@ -25,3 +25,7 @@ type TokenCodec[P any] interface {
 	Issue(p P, now time.Time) (token string, ttl time.Duration, err error)
 	Parse(token string) (P, error)
 }
+
+type TxRunner interface {
+	InTx(ctx context.Context, fn func(context.Context) (any, error)) (any, error)
+}

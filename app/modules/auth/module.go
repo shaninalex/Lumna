@@ -37,7 +37,6 @@ type Deps struct {
 type Module struct {
 	sessionVerifier    contract.Verifier[actor.Actor]
 	invitationVerifier contract.Verifier[contract.InvitationClaims]
-	passwordVerifier   contract.PasswordVerifier
 
 	emailLogin          *handlers.EmailLogin
 	logout              *handlers.Logout
@@ -75,12 +74,11 @@ func New(d Deps) (*Module, error) {
 	return &Module{
 		sessionVerifier:    infra.NewSessionVerifier(sessionTokens, sessionRepo, d.Clock, d.Log, d.IdleTTL, d.TouchInterval),
 		invitationVerifier: infra.NewVerifier(invitationCodec, infra.Identity[contract.InvitationClaims]),
-		passwordVerifier:   infra.NewPasswordVerifier(),
 
-		emailLogin:          handlers.NewEmailLogin(d.Identities, issuer, sessionTokens, sessionRepo, d.Disconnector, d.Clock),
+		emailLogin:          handlers.NewEmailLogin(d.Identities, issuer, sessionTokens, sessionRepo, d.Disconnector, d.DB, d.Clock),
 		logout:              handlers.NewLogout(sessionTokens, sessionRepo, d.Disconnector, d.Clock),
 		rotateSession:       rotate,
-		elevateSession:      handlers.NewElevateSession(d.Identities, rotate),
+		elevateSession:      handlers.NewElevateSession(d.Identities, rotate, d.DB),
 		invitationSession:   handlers.NewInvitationSession(invitationCodec, d.Clock),
 		sessionRevoke:       handlers.NewSessionRevoke(sessionRepo, d.Disconnector, d.Clock),
 		sessionRevokeOthers: handlers.NewSessionRevokeOthers(sessionRepo, d.Disconnector, d.Clock),
@@ -98,8 +96,6 @@ func (m *Module) SessionVerifier() contract.Verifier[actor.Actor] { return m.ses
 func (m *Module) InvitationVerifier() contract.Verifier[contract.InvitationClaims] {
 	return m.invitationVerifier
 }
-
-func (m *Module) PasswordVerifier() contract.PasswordVerifier { return m.passwordVerifier }
 
 func (m *Module) SessionsCleaner() contract.SessionsCleaner { return m.sessionsCleaner }
 

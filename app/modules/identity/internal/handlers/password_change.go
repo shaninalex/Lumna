@@ -15,6 +15,7 @@ type PasswordChange struct {
 	credsRepo    domain.CredentialRepo
 	hasher       domain.Hasher
 	events       *bus.EventBus
+	tx           domain.TxRunner
 	clock        clock.Clock
 }
 
@@ -23,9 +24,10 @@ func NewPasswordChange(
 	credsRepo domain.CredentialRepo,
 	hasher domain.Hasher,
 	events *bus.EventBus,
+	tx domain.TxRunner,
 	clk clock.Clock,
 ) *PasswordChange {
-	return &PasswordChange{identityRepo, credsRepo, hasher, events, clk}
+	return &PasswordChange{identityRepo, credsRepo, hasher, events, tx, clk}
 }
 
 func (s *PasswordChange) Handle(ctx context.Context, cmd contract.PasswordChange) (bool, error) {
@@ -53,25 +55,46 @@ func (s *PasswordChange) Handle(ctx context.Context, cmd contract.PasswordChange
 		return false, contract.ErrReauthRequired
 	}
 
+	if err := domain.ValidatePassword(cmd.Password); err != nil {
+		return false, err
+	}
+
 	hash, err := s.hasher.Hash(cmd.Password.Reveal())
 	if err != nil {
 		return false, err
 	}
 
 	credential.PasswordHash = hash
-	if err = s.credsRepo.Update(ctx, credential); err != nil {
-		return false, err
-	}
 
-	if s.events != nil {
-		if err = s.events.Publish(ctx, contract.PasswordChanged{
-			IdentityID: identity.ID,
-			SessionID:  a.SessionID,
-			At:         now,
-		}); err != nil {
+	updatePassword := func(txCtx context.Context) (any, error) {
+		if err := s.credsRepo.Update(txCtx, credential); err != nil {
 			return false, err
 		}
+
+		if s.events != nil {
+			if err := s.events.Publish(txCtx, contract.PasswordChanged{
+				IdentityID: identity.ID,
+				SessionID:  a.SessionID,
+				At:         now,
+			}); err != nil {
+				return false, err
+			}
+		}
+
+		return true, nil
 	}
 
-	return true, nil
+	if s.tx != nil {
+		out, err := s.tx.InTx(ctx, updatePassword)
+		if err != nil {
+			return false, err
+		}
+		return out.(bool), nil
+	}
+
+	out, err := updatePassword(ctx)
+	if err != nil {
+		return false, err
+	}
+	return out.(bool), nil
 }

@@ -45,10 +45,10 @@ func New(d Deps) *Module {
 		authenticator: infra.NewAuthenticator(identitiesRepo, credentialsRepo, hasher),
 		profiler:      infra.NewProfiler(identitiesRepo),
 
-		register:       handlers.NewRegister(identitiesRepo, credentialsRepo, hasher, d.Mailer, d.Clock),
-		passwordChange: handlers.NewPasswordChange(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.Clock),
+		register:       handlers.NewRegister(identitiesRepo, credentialsRepo, hasher, d.Mailer, d.DB, d.Clock),
+		passwordChange: handlers.NewPasswordChange(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.DB, d.Clock),
 		accountChange:  handlers.NewAccountChange(identitiesRepo, d.Clock),
-		accountDelete:  handlers.NewAccountDelete(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.Clock),
+		accountDelete:  handlers.NewAccountDelete(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.DB, d.Clock),
 
 		profileList:       handlers.NewListProfiles(identitiesRepo),
 		getProfile:        handlers.NewGetProfile(identitiesRepo),

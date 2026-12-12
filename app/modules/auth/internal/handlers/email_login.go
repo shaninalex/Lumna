@@ -15,6 +15,7 @@ type EmailLogin struct {
 	tokens       domain.SessionTokens
 	repo         domain.SessionRepo
 	disconnector contract.SessionDisconnector
+	tx           domain.TxRunner
 	clock        clock.Clock
 }
 
@@ -24,6 +25,7 @@ func NewEmailLogin(
 	tokens domain.SessionTokens,
 	repo domain.SessionRepo,
 	disconnector contract.SessionDisconnector,
+	tx domain.TxRunner,
 	clk clock.Clock,
 ) *EmailLogin {
 	return &EmailLogin{
@@ -32,6 +34,7 @@ func NewEmailLogin(
 		tokens:       tokens,
 		repo:         repo,
 		disconnector: disconnector,
+		tx:           tx,
 		clock:        clk,
 	}
 }
@@ -42,20 +45,36 @@ func (u *EmailLogin) Handle(ctx context.Context, cmd contract.EmailLogin) (contr
 		return contract.SessionView{}, err
 	}
 
-	now := u.clock.Now()
-	if prev := cmd.CurrentToken.Reveal(); u.tokens.ValidFormat(prev) {
-		if existing, err := u.repo.ByTokenHash(ctx, u.tokens.Hash(prev)); err == nil && existing.RevokedAt == nil {
-			existing.Revoke(now, domain.RevokeReasonRotated)
-			if _, err := u.repo.Save(ctx, existing); err != nil {
+	writeSession := func(txCtx context.Context) (any, error) {
+		now := u.clock.Now()
+		if prev := cmd.CurrentToken.Reveal(); u.tokens.ValidFormat(prev) {
+			if existing, err := u.repo.ByTokenHash(txCtx, u.tokens.Hash(prev)); err == nil && existing.RevokedAt == nil {
+				existing.Revoke(now, domain.RevokeReasonRotated)
+				if _, err := u.repo.Save(txCtx, existing); err != nil {
+					return contract.SessionView{}, err
+				}
+				if u.disconnector != nil {
+					u.disconnector.DisconnectSession(txCtx, existing.ID)
+				}
+			} else if err != nil && !errors.Is(err, domain.ErrSessionInvalid) {
 				return contract.SessionView{}, err
 			}
-			if u.disconnector != nil {
-				u.disconnector.DisconnectSession(ctx, existing.ID)
-			}
-		} else if err != nil && !errors.Is(err, domain.ErrSessionInvalid) {
-			return contract.SessionView{}, err
 		}
+
+		return u.sessions.Issue(txCtx, identityID, cmd.IP, cmd.UserAgent, now, true)
 	}
 
-	return u.sessions.Issue(ctx, identityID, cmd.IP, cmd.UserAgent, now, true)
+	if u.tx != nil {
+		out, err := u.tx.InTx(ctx, writeSession)
+		if err != nil {
+			return contract.SessionView{}, err
+		}
+		return out.(contract.SessionView), nil
+	}
+
+	out, err := writeSession(ctx)
+	if err != nil {
+		return contract.SessionView{}, err
+	}
+	return out.(contract.SessionView), nil
 }

@@ -17,6 +17,7 @@ type EmailLogin struct {
 }
 
 func (EmailLogin) Permission() (action string, scope int) { return "", 0 }
+func (EmailLogin) NoTx()                                  {}
 
 func ExecEmailLogin(ctx context.Context, a *core.App, c EmailLogin) (SessionView, error) {
 	return bus.Execute[EmailLogin, SessionView](ctx, a.Commands, c)
@@ -51,6 +52,7 @@ type ElevateSession struct {
 }
 
 func (ElevateSession) Permission() (action string, scope int) { return "", 0 }
+func (ElevateSession) NoTx()                                  {}
 
 func ExecElevateSession(ctx context.Context, a *core.App, c ElevateSession) (SessionView, error) {
 	return bus.Execute[ElevateSession, SessionView](ctx, a.Commands, c)
@@ -82,6 +84,7 @@ type InvitationSession struct {
 }
 
 func (InvitationSession) Permission() (action string, scope int) { return "", 0 }
+func (InvitationSession) NoTx()                                  {}
 
 func ExecInvitationSession(ctx context.Context, a *core.App, cmd InvitationSession) (InvitationSessionView, error) {
 	return bus.Execute[InvitationSession, InvitationSessionView](ctx, a.Commands, cmd)

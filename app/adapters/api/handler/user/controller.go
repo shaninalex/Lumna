@@ -18,14 +18,13 @@ import (
 
 var (
 	ErrPasswordsDoesNotMatch = errs.Define(errs.KindValidation, "PASSWORDS_MISMATCH", "passwords does not match")
-	ErrPasswordToWeak        = errs.Define(errs.KindValidation, "PASSWORD_TOO_WEAK", "password too weak")
 )
 
-func Register(resolve core.Resolve, router *gin.RouterGroup, verifier authContract.PasswordVerifier, cookies httpx.CookieConfig) {
+func Register(resolve core.Resolve, router *gin.RouterGroup, cookies httpx.CookieConfig, rateLimit gin.HandlerFunc) {
 	router.GET("/me", handleMe(resolve))
 	router.PATCH("", handleUpdateMe(resolve))
-	router.POST("/change-password", handleChangePassword(resolve, verifier, cookies))
-	router.POST("/delete-account", handleDeleteAccount(resolve, cookies))
+	router.POST("/change-password", rateLimit, handleChangePassword(resolve, cookies))
+	router.POST("/delete-account", rateLimit, handleDeleteAccount(resolve, cookies))
 }
 
 func handleMe(resolve core.Resolve) gin.HandlerFunc {
@@ -50,7 +49,7 @@ func handleMe(resolve core.Resolve) gin.HandlerFunc {
 	}
 }
 
-func handleChangePassword(resolve core.Resolve, verifier authContract.PasswordVerifier, cookies httpx.CookieConfig) gin.HandlerFunc {
+func handleChangePassword(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		a, ok := actor.From(c.Request.Context())
 		if !ok {
@@ -65,10 +64,6 @@ func handleChangePassword(resolve core.Resolve, verifier authContract.PasswordVe
 		}
 
 		securePassword := secure.Secret(data.Password)
-		if verifier.Verify(securePassword) < 4 {
-			httpx.Fail(c, ErrPasswordToWeak)
-			return
-		}
 
 		ok, err = contract.ExecPasswordChange(c.Request.Context(), resolve(), contract.PasswordChange{
 			IdentityId:      a.IdentityID,

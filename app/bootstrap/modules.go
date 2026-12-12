@@ -36,7 +36,6 @@ const (
 type Bridges struct {
 	SessionVerifier    authc.Verifier[actor.Actor]
 	InvitationVerifier authc.Verifier[authc.InvitationClaims]
-	PasswordVerifier   authc.PasswordVerifier
 }
 
 type Workers struct {
@@ -145,7 +144,6 @@ func buildModules(
 	bridges := Bridges{
 		SessionVerifier:    authModule.SessionVerifier(),
 		InvitationVerifier: authModule.InvitationVerifier(),
-		PasswordVerifier:   authModule.PasswordVerifier(),
 	}
 
 	workers := Workers{

@@ -146,13 +146,12 @@ func handleCreatePassword() gin.HandlerFunc {
 
 var (
 	PasswordConfirmDoesNotMatch = errors.New("password confirm does not match")
-	PasswordTooWeak             = errors.New("password is too weak")
 	PasswordNameIsEmpty         = errors.New("password name is empty")
 	FullNameIsEmpty             = errors.New("full name is empty")
 	UnableToAddMember           = errors.New("unable to add member")
 )
 
-func handleAcceptInvitation(app core.Resolve, verifier authContract.PasswordVerifier, cookieConfig httpx.CookieConfig) gin.HandlerFunc {
+func handleAcceptInvitation(app core.Resolve, cookieConfig httpx.CookieConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		invitation, ok := invitationFrom(c)
 		if !ok {
@@ -162,7 +161,7 @@ func handleAcceptInvitation(app core.Resolve, verifier authContract.PasswordVeri
 		}
 
 		// validate payload (password/password_confirm)
-		fullName, securePassword, err := parseInvitationProcessFormData(c, verifier)
+		fullName, securePassword, err := parseInvitationProcessFormData(c)
 		if err != nil {
 			templ.Handler(templates.SetPasswordPage(invitation, err)).ServeHTTP(c.Writer, c.Request)
 			c.Abort()
@@ -176,7 +175,7 @@ func handleAcceptInvitation(app core.Resolve, verifier authContract.PasswordVeri
 			Password: securePassword,
 		})
 		if err != nil {
-			c.Data(http.StatusNotFound, "text/html; charset=utf-8", []byte(err.Error()))
+			templ.Handler(templates.SetPasswordPage(invitation, err)).ServeHTTP(c.Writer, c.Request)
 			c.Abort()
 			return
 		}
@@ -201,7 +200,7 @@ func handleAcceptInvitation(app core.Resolve, verifier authContract.PasswordVeri
 	}
 }
 
-func parseInvitationProcessFormData(c *gin.Context, verifier authContract.PasswordVerifier) (string, secure.Secret, error) {
+func parseInvitationProcessFormData(c *gin.Context) (string, secure.Secret, error) {
 	fullName := c.PostForm("full_name")
 	if fullName == "" {
 		return "", "", FullNameIsEmpty
@@ -215,11 +214,5 @@ func parseInvitationProcessFormData(c *gin.Context, verifier authContract.Passwo
 		return "", "", PasswordConfirmDoesNotMatch
 	}
 
-	securePassword := secure.Secret(password)
-	score := verifier.Verify(secure.Secret(password))
-	if score < 4 {
-		return "", "", PasswordTooWeak
-	}
-
-	return fullName, securePassword, nil
+	return fullName, secure.Secret(password), nil
 }

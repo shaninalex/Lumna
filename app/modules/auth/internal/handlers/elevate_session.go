@@ -11,10 +11,11 @@ import (
 type ElevateSession struct {
 	identities contract.IdentityAuthenticator
 	rotate     *RotateSession
+	tx         domain.TxRunner
 }
 
-func NewElevateSession(identities contract.IdentityAuthenticator, rotate *RotateSession) *ElevateSession {
-	return &ElevateSession{identities: identities, rotate: rotate}
+func NewElevateSession(identities contract.IdentityAuthenticator, rotate *RotateSession, tx domain.TxRunner) *ElevateSession {
+	return &ElevateSession{identities: identities, rotate: rotate, tx: tx}
 }
 
 func (h *ElevateSession) Handle(ctx context.Context, cmd contract.ElevateSession) (contract.SessionView, error) {
@@ -27,9 +28,21 @@ func (h *ElevateSession) Handle(ctx context.Context, cmd contract.ElevateSession
 		return contract.SessionView{}, err
 	}
 
-	return h.rotate.Handle(ctx, contract.RotateSession{
+	rotateCmd := contract.RotateSession{
 		IP:          cmd.IP,
 		UserAgent:   cmd.UserAgent,
 		ElevateSudo: true,
-	})
+	}
+
+	if h.tx != nil {
+		out, err := h.tx.InTx(ctx, func(txCtx context.Context) (any, error) {
+			return h.rotate.Handle(txCtx, rotateCmd)
+		})
+		if err != nil {
+			return contract.SessionView{}, err
+		}
+		return out.(contract.SessionView), nil
+	}
+
+	return h.rotate.Handle(ctx, rotateCmd)
 }

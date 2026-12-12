@@ -59,7 +59,6 @@ func TestWebsocketDisconnectsOnSessionRevoke(t *testing.T) {
 		app.Bridges.SessionVerifier,
 		api.Config{SecureCookies: false},
 		router,
-		app.Bridges.PasswordVerifier,
 	)
 	ws.RegisterWebsocketRoute(app.Realtime, app.Bridges.SessionVerifier, ws.Config{SecureCookies: false}, router)
 

@@ -18,3 +18,7 @@ type CredentialRepo interface {
 	ByIdentityAndProvider(ctx context.Context, id int, p Provider) (Credential, error)
 	Update(ctx context.Context, credential Credential) error
 }
+
+type TxRunner interface {
+	InTx(ctx context.Context, fn func(context.Context) (any, error)) (any, error)
+}

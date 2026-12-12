@@ -18,18 +18,21 @@ import (
 
 type Config struct {
 	SecureCookies bool
+	AuthRateLimit httpx.RateLimitConfig
 }
 
-func RegisterApiRoutes(resolve core.Resolve, verifier authc.Verifier[actor.Actor], cfg Config, router *gin.Engine, pwdVerifier authc.PasswordVerifier) {
+func RegisterApiRoutes(resolve core.Resolve, verifier authc.Verifier[actor.Actor], cfg Config, router *gin.Engine) {
 	cookies := httpx.CookieConfig{Secure: cfg.SecureCookies}
+	authLimit := httpx.NewRateLimiter(cfg.AuthRateLimit).Middleware()
 
 	public := router.Group("/api/v1")
-	auth.Register(resolve, cookies, public.Group("auth"))
+	auth.Register(resolve, cookies, public.Group("auth"), authLimit)
 
 	private := router.Group("/api/v1")
 	private.Use(httpx.AuthMiddleware(verifier, cookies))
-	auth.RegisterPrivate(resolve, cookies, private.Group("auth"))
-	user.Register(resolve, private.Group("user"), pwdVerifier, cookies)
+
+	auth.RegisterPrivate(resolve, cookies, private.Group("auth"), authLimit)
+	user.Register(resolve, private.Group("user"), cookies, authLimit)
 	workspace.Register(resolve, private.Group("workspaces"))
 	project.Register(resolve, private.Group("projects"))
 	board.Register(resolve, private.Group("boards"))

@@ -41,10 +41,6 @@ func (c InvitationClaims) Validate() error {
 	return nil
 }
 
-type PasswordVerifier interface {
-	Verify(pwd secure.Secret) int
-}
-
 type SessionsCleaner interface {
 	Run(ctx context.Context)
 }
