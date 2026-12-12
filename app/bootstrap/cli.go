@@ -14,19 +14,20 @@ import (
 	"gitlab.com/shaninalex/lumna/app/platform/config"
 )
 
-func RunCLI(assets Assets) int {
+func RunCLI(assets Assets) (code int) {
 	root, cleanup := NewCLI(assets)
 	defer cleanup()
 
 	defer func() {
 		if r := recover(); r != nil {
+			code = 1
 			fmt.Fprintf(os.Stderr, "panic: %v\n%s", r, debug.Stack())
 		}
 	}()
 
 	if err := root.Execute(); err != nil {
-		if code := errs.CodeOf(err); code != "" {
-			fmt.Fprintf(os.Stderr, "Error [%s]: %s\n", code, err)
+		if errCode := errs.CodeOf(err); errCode != "" {
+			fmt.Fprintf(os.Stderr, "Error [%s]: %s\n", errCode, err)
 		} else {
 			fmt.Fprintf(os.Stderr, "Error: %s\n", err)
 		}
