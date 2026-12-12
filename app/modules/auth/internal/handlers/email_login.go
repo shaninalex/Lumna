@@ -2,7 +2,7 @@ package handlers
 
 import (
 	"context"
-	"time"
+	"errors"
 
 	"gitlab.com/shaninalex/lumna/app/modules/auth/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/auth/internal/domain"
@@ -10,67 +10,52 @@ import (
 )
 
 type EmailLogin struct {
-	identities contract.IdentityAuthenticator // port: implemented by another module
-	sessions   *SessionIssuer
-	clock      clock.Clock
+	identities   contract.IdentityAuthenticator
+	sessions     *SessionIssuer
+	tokens       domain.SessionTokens
+	repo         domain.SessionRepo
+	disconnector contract.SessionDisconnector
+	clock        clock.Clock
 }
 
-func NewEmailLogin(i contract.IdentityAuthenticator, s *SessionIssuer, clk clock.Clock) *EmailLogin {
-	return &EmailLogin{identities: i, sessions: s, clock: clk}
+func NewEmailLogin(
+	identities contract.IdentityAuthenticator,
+	sessions *SessionIssuer,
+	tokens domain.SessionTokens,
+	repo domain.SessionRepo,
+	disconnector contract.SessionDisconnector,
+	clk clock.Clock,
+) *EmailLogin {
+	return &EmailLogin{
+		identities:   identities,
+		sessions:     sessions,
+		tokens:       tokens,
+		repo:         repo,
+		disconnector: disconnector,
+		clock:        clk,
+	}
 }
 
-// Handle — implements bus.RegisterCommand.
 func (u *EmailLogin) Handle(ctx context.Context, cmd contract.EmailLogin) (contract.SessionView, error) {
-	var zero contract.SessionView
-
-	// The whole cross-module step: an email and a password go out, an id comes
-	// back. No hash, no profile, no type from the other module's contract.
 	identityID, err := u.identities.VerifyPassword(ctx, cmd.Email, cmd.Password)
 	if err != nil {
-		return zero, err
+		return contract.SessionView{}, err
 	}
 
-	return u.sessions.Issue(ctx, identityID, u.clock.Now())
-}
-
-// SessionIssuer mints an access/refresh pair and stores the refresh half.
-// Shared by login and rotation so both can never drift apart.
-type SessionIssuer struct {
-	access  domain.TokenCodec[domain.AccessClaims]
-	refresh domain.RefreshTokens
-	repo    domain.RefreshTokenRepo
-}
-
-func NewSessionIssuer(
-	a domain.TokenCodec[domain.AccessClaims],
-	r domain.RefreshTokens,
-	repo domain.RefreshTokenRepo,
-) *SessionIssuer {
-	return &SessionIssuer{access: a, refresh: r, repo: repo}
-}
-
-func (s *SessionIssuer) Issue(ctx context.Context, identityID int, now time.Time) (contract.SessionView, error) {
-	var zero contract.SessionView
-
-	access, accessTTL, err := s.access.Issue(domain.AccessClaims{IdentityID: identityID}, now)
-	if err != nil {
-		return zero, err
+	now := u.clock.Now()
+	if prev := cmd.CurrentToken.Reveal(); u.tokens.ValidFormat(prev) {
+		if existing, err := u.repo.ByTokenHash(ctx, u.tokens.Hash(prev)); err == nil && existing.RevokedAt == nil {
+			existing.Revoke(now, domain.RevokeReasonRotated)
+			if _, err := u.repo.Save(ctx, existing); err != nil {
+				return contract.SessionView{}, err
+			}
+			if u.disconnector != nil {
+				u.disconnector.DisconnectSession(ctx, existing.ID)
+			}
+		} else if err != nil && !errors.Is(err, domain.ErrSessionInvalid) {
+			return contract.SessionView{}, err
+		}
 	}
 
-	plain, hash, refreshTTL, err := s.refresh.Issue()
-	if err != nil {
-		return zero, err
-	}
-
-	if _, err = s.repo.Save(ctx, domain.NewRefreshToken(identityID, hash, refreshTTL, now)); err != nil {
-		return zero, err
-	}
-
-	return contract.SessionView{
-		IdentityID:           identityID,
-		AccessToken:          access,
-		AccessTokenDuration:  accessTTL,
-		RefreshToken:         plain,
-		RefreshTokenDuration: refreshTTL,
-	}, nil
+	return u.sessions.Issue(ctx, identityID, cmd.IP, cmd.UserAgent, now, true)
 }

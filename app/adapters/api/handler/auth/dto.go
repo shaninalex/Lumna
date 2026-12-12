@@ -20,6 +20,19 @@ func (a passwordLoginDTO) Verify() error {
 	if err != nil {
 		return identity.ErrInvalidCredentials.Wrap(err).WithDetails(httpx.FieldsOf(err))
 	}
+	return nil
+}
 
+type sudoDTO struct {
+	Password string `json:"password"`
+}
+
+func (s sudoDTO) Verify() error {
+	err := validation.ValidateStruct(&s,
+		validation.Field(&s.Password, validation.Required),
+	)
+	if err != nil {
+		return identity.ErrInvalidCredentials.Wrap(err).WithDetails(httpx.FieldsOf(err))
+	}
 	return nil
 }

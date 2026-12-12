@@ -22,13 +22,17 @@ export class SessionApi {
 
     logout(): Observable<void> {
         return this.http
-            .post<APIResponse<void>>(`/api/v1/auth/logout`, { withCredentials: true })
+            .post<APIResponse<void>>(`/api/v1/auth/logout`, null, { withCredentials: true })
             .pipe(map((response) => response.data));
     }
 
-    refresh(): Observable<void> {
+    sudo(password: string): Observable<{ sudo_until: string }> {
         return this.http
-            .post<APIResponse<void>>(`/api/v1/auth/refresh`, { withCredentials: true })
+            .post<APIResponse<{ sudo_until: string }>>(
+                `/api/v1/auth/sudo`,
+                { password },
+                { withCredentials: true },
+            )
             .pipe(map((response) => response.data));
     }
 }

@@ -22,8 +22,9 @@ func ExecRegister(ctx context.Context, a *core.App, cmd Register) (ProfileView, 
 }
 
 type PasswordChange struct {
-	IdentityId int
-	Password   secure.Secret
+	IdentityId      int
+	CurrentPassword secure.Secret
+	Password        secure.Secret
 }
 
 func (PasswordChange) Permission() (action string, scope int) { return "", 0 }
@@ -45,7 +46,8 @@ func ExecAccountChange(ctx context.Context, a *core.App, cmd AccountChange) (Pro
 }
 
 type AccountDelete struct {
-	IdentityID int
+	IdentityID      int
+	CurrentPassword secure.Secret
 }
 
 func (AccountDelete) Permission() (action string, scope int) { return "", 0 }

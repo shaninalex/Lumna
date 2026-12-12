@@ -2,30 +2,35 @@ package contract
 
 import "time"
 
-// SessionView is what a successful authentication produces: tokens, and the
-// id they belong to.
 type SessionView struct {
-	Email                string
-	Role                 string
-	IdentityID           int
-	AccessToken          string
-	AccessTokenDuration  time.Duration
-	RefreshToken         string
-	RefreshTokenDuration time.Duration
+	SessionID         int
+	IdentityID        int
+	Token             string
+	Duration          time.Duration
+	IdleExpiresAt     time.Time
+	AbsoluteExpiresAt time.Time
+	SudoUntil         *time.Time
 }
 
-// LogoutView reports whether the presented token was still live when revoked.
+type InvitationSessionView struct {
+	Email    string
+	Role     string
+	Token    string
+	Duration time.Duration
+}
+
 type LogoutView struct {
 	Revoked bool
 }
 
-type RefreshTokenView struct {
-	ID         int
-	IdentityID int
-	ClientID   string
-	Scopes     string
-	ExpiresAt  time.Time
-	Revoked    bool
-	CreatedAt  time.Time
-	//Hash       string
+type SessionItemView struct {
+	ID                int
+	IP                string
+	UserAgent         string
+	CreatedAt         time.Time
+	LastSeenAt        time.Time
+	IdleExpiresAt     time.Time
+	AbsoluteExpiresAt time.Time
+	RevokedAt         *time.Time
+	IsCurrent         bool
 }

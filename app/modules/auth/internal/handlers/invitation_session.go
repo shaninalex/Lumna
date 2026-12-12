@@ -8,22 +8,16 @@ import (
 	"gitlab.com/shaninalex/lumna/app/platform/clock"
 )
 
-// InvitationSession issues an invitation token. There is no refresh half:
-// when it expires, the user opens the invitation link again.
 type InvitationSession struct {
 	tokens domain.TokenCodec[contract.InvitationClaims]
 	clock  clock.Clock
 }
 
 func NewInvitationSession(t domain.TokenCodec[contract.InvitationClaims], clk clock.Clock) *InvitationSession {
-	return &InvitationSession{
-		tokens: t,
-		clock:  clk,
-	}
+	return &InvitationSession{tokens: t, clock: clk}
 }
 
-// Handle — implements contract.InvitationSession.
-func (s *InvitationSession) Handle(_ context.Context, cmd contract.InvitationSession) (contract.SessionView, error) {
+func (s *InvitationSession) Handle(_ context.Context, cmd contract.InvitationSession) (contract.InvitationSessionView, error) {
 	token, ttl, err := s.tokens.Issue(contract.InvitationClaims{
 		Email:        cmd.Email,
 		InvitationID: cmd.InvitationID,
@@ -31,12 +25,12 @@ func (s *InvitationSession) Handle(_ context.Context, cmd contract.InvitationSes
 		WorkspaceId:  cmd.WorkspaceId,
 	}, s.clock.Now())
 	if err != nil {
-		return contract.SessionView{}, err
+		return contract.InvitationSessionView{}, err
 	}
-	return contract.SessionView{
-		Email:               cmd.Email,
-		Role:                cmd.Role,
-		AccessToken:         token,
-		AccessTokenDuration: ttl,
+	return contract.InvitationSessionView{
+		Email:    cmd.Email,
+		Role:     cmd.Role,
+		Token:    token,
+		Duration: ttl,
 	}, nil
 }

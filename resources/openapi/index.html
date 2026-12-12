@@ -69,30 +69,23 @@
   to the API host.
 -->
 <div class="cookie-bar">
-    <h2>Session cookies</h2>
+    <h2>Session cookie</h2>
     <p>
-        Paste tokens here to write real <code>access_token</code> / <code>refresh_token</code>
-        cookies on <span id="cookie-origin"></span>. Requests below are sent with
-        <code>withCredentials</code>, so the browser attaches them - including the
-        <code>HttpOnly</code> pair you already got from <code>POST /api/v1/auth/login</code>.
-        Leave a field empty to keep the cookie it already has.
+        Paste a session token here to write a <code>lumna_session</code>
+        cookie on <span id="cookie-origin"></span>. Requests below are sent with
+        <code>withCredentials</code>, so the browser attaches it — including the
+        <code>HttpOnly</code> cookie you already got from <code>POST /api/v1/auth/login</code>.
     </p>
 
     <div class="cookie-row">
         <div class="cookie-field">
-            <label for="access-token">access_token (JWT, 15 min)</label>
-            <input id="access-token" type="text" spellcheck="false" autocomplete="off"
-                   placeholder="eyJhbGciOiJIUzI1NiIs...">
-        </div>
-
-        <div class="cookie-field">
-            <label for="refresh-token">refresh_token (opaque, 30 days)</label>
-            <input id="refresh-token" type="text" spellcheck="false" autocomplete="off"
-                   placeholder="9f2c1b...">
+            <label for="session-token">lumna_session (opaque)</label>
+            <input id="session-token" type="text" spellcheck="false" autocomplete="off"
+                   placeholder="lmn_ses_...">
         </div>
 
         <div class="cookie-actions">
-            <button id="cookie-apply" class="primary" type="button">Apply cookies</button>
+            <button id="cookie-apply" class="primary" type="button">Apply cookie</button>
             <button id="cookie-clear" type="button">Clear</button>
         </div>
     </div>
@@ -106,12 +99,10 @@
 
 <script>
     (function () {
-        var ACCESS = "access_token";
-        var REFRESH = "refresh_token";
+        var SESSION = location.protocol === "https:" ? "__Host-lumna_session" : "lumna_session";
 
         var statusEl = document.getElementById("cookie-status");
-        var accessEl = document.getElementById("access-token");
-        var refreshEl = document.getElementById("refresh-token");
+        var sessionEl = document.getElementById("session-token");
 
         document.getElementById("cookie-origin").textContent = location.origin;
 
@@ -120,8 +111,6 @@
             statusEl.className = "cookie-status" + (kind ? " " + kind : "");
         }
 
-        // Secure cookies are only storable over https; localhost is a trustworthy
-        // origin, but plain http on another host would silently drop the flag.
         function setCookie(name, value, maxAge) {
             var parts = [
                 name + "=" + value,
@@ -141,47 +130,35 @@
             return document.cookie
                 .split(";")
                 .map(function (c) { return c.trim().split("=")[0]; })
-                .filter(function (name) { return name === ACCESS || name === REFRESH; });
+                .filter(function (name) { return name === SESSION; });
         }
 
         document.getElementById("cookie-apply").addEventListener("click", function () {
-            var applied = [];
-
-            if (accessEl.value.trim()) {
-                setCookie(ACCESS, accessEl.value.trim(), 15 * 60);
-                applied.push(ACCESS);
-            }
-
-            if (refreshEl.value.trim()) {
-                setCookie(REFRESH, refreshEl.value.trim(), 30 * 24 * 60 * 60);
-                applied.push(REFRESH);
-            }
-
-            if (!applied.length) {
-                say("Nothing to apply - both fields are empty.", "warn");
+            var token = sessionEl.value.trim();
+            if (!token) {
+                say("Nothing to apply - field is empty.", "warn");
                 return;
             }
 
+            setCookie(SESSION, token, 30 * 24 * 60 * 60);
+
             if (!readable().length) {
                 say(
-                    "Wrote " + applied.join(" and ") + ", but no cookie is readable back. " +
-                    "Serve this page from the API origin (GET /docs) - a file:// page cannot set cookies.",
+                    "Wrote " + SESSION + ", but no cookie is readable back. " +
+                    "Serve this page from the API origin (GET /api-docs).",
                     "warn"
                 );
                 return;
             }
 
-            say("Applied " + applied.join(" and ") + " on " + location.origin + ".", "ok");
+            say("Applied " + SESSION + " on " + location.origin + ".", "ok");
         });
 
         document.getElementById("cookie-clear").addEventListener("click", function () {
-            setCookie(ACCESS, "", 0);
-            setCookie(REFRESH, "", 0);
-            accessEl.value = "";
-            refreshEl.value = "";
+            setCookie(SESSION, "", 0);
+            sessionEl.value = "";
             say(
-                "Cleared both cookies on this origin. HttpOnly cookies set by the server " +
-                "are shadowed, not removed - call GET /api/v1/auth/logout for a real logout.",
+                "Cleared cookie on this origin. Call POST /api/v1/auth/logout for a server-side logout.",
                 "ok"
             );
         });

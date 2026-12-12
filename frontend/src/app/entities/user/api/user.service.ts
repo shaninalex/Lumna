@@ -16,7 +16,7 @@ export class UserApi {
             .pipe(map((response) => toUserModel(response.data)));
     }
 
-    changePassword(data: { password: string, password_confirm: string }): Observable<void> {
+    changePassword(data: { current_password: string; password: string; password_confirm: string }): Observable<void> {
         return this.http
             .post<APIResponse<void>>(`/api/v1/user/change-password`, data, {withCredentials: true})
             .pipe(map((response) => response.data));
@@ -28,9 +28,9 @@ export class UserApi {
             .pipe(map((response) => toUserModel(response.data)));
     }
 
-    delete(): Observable<null> {
+    delete(data?: { current_password?: string }): Observable<null> {
         return this.http
-            .post<APIResponse<null>>(`/api/v1/user/delete-account`, null, {withCredentials: true})
+            .post<APIResponse<null>>(`/api/v1/user/delete-account`, data ?? null, {withCredentials: true})
             .pipe(map((response) => response.data));
     }
 }

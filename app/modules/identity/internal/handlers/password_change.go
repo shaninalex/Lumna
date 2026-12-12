@@ -4,22 +4,28 @@ import (
 	"context"
 
 	"gitlab.com/shaninalex/lumna/app/core/actor"
+	"gitlab.com/shaninalex/lumna/app/core/bus"
 	"gitlab.com/shaninalex/lumna/app/modules/identity/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/identity/internal/domain"
+	"gitlab.com/shaninalex/lumna/app/platform/clock"
 )
 
 type PasswordChange struct {
 	identityRepo domain.IdentityRepo
 	credsRepo    domain.CredentialRepo
 	hasher       domain.Hasher
+	events       *bus.EventBus
+	clock        clock.Clock
 }
 
 func NewPasswordChange(
 	identityRepo domain.IdentityRepo,
 	credsRepo domain.CredentialRepo,
 	hasher domain.Hasher,
+	events *bus.EventBus,
+	clk clock.Clock,
 ) *PasswordChange {
-	return &PasswordChange{identityRepo, credsRepo, hasher}
+	return &PasswordChange{identityRepo, credsRepo, hasher, events, clk}
 }
 
 func (s *PasswordChange) Handle(ctx context.Context, cmd contract.PasswordChange) (bool, error) {
@@ -28,10 +34,23 @@ func (s *PasswordChange) Handle(ctx context.Context, cmd contract.PasswordChange
 		return false, err
 	}
 
-	// change password should be ONLY via authorized action
 	a, ok := actor.From(ctx)
 	if !ok || a.IdentityID == 0 || a.IdentityID != identity.ID {
 		return false, contract.ErrInvalidCredentials
+	}
+
+	credential, err := s.credsRepo.ByIdentityAndProvider(ctx, cmd.IdentityId, domain.EmailCredentialProvider)
+	if err != nil {
+		return false, err
+	}
+
+	now := s.clock.Now()
+	if current := cmd.CurrentPassword.Reveal(); current != "" {
+		if err := s.hasher.Verify(credential.PasswordHash, current); err != nil {
+			return false, contract.ErrInvalidCredentials
+		}
+	} else if !a.HasSudo(now) {
+		return false, contract.ErrReauthRequired
 	}
 
 	hash, err := s.hasher.Hash(cmd.Password.Reveal())
@@ -39,14 +58,19 @@ func (s *PasswordChange) Handle(ctx context.Context, cmd contract.PasswordChange
 		return false, err
 	}
 
-	credential, err := s.credsRepo.ByIdentityAndProvider(ctx, cmd.IdentityId, "email")
-	if err != nil {
-		return false, err
-	}
-
 	credential.PasswordHash = hash
 	if err = s.credsRepo.Update(ctx, credential); err != nil {
 		return false, err
+	}
+
+	if s.events != nil {
+		if err = s.events.Publish(ctx, contract.PasswordChanged{
+			IdentityID: identity.ID,
+			SessionID:  a.SessionID,
+			At:         now,
+		}); err != nil {
+			return false, err
+		}
 	}
 
 	return true, nil

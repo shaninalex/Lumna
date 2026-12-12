@@ -26,7 +26,7 @@ import { MemberApi } from '@entities/member/api/member.api';
 import { memberFeature } from '@entities/member/provider';
 import { InvitationApi } from '@entities/invitation/api';
 import { invitationFeature } from '@entities/invitation';
-import { refreshTokenFeature, RefreshTokenService } from '@entities/refresh_token';
+import { activeSessionFeature, ActiveSessionService } from '@entities/session';
 
 export const routes: Routes = [
     {
@@ -45,7 +45,7 @@ export const routes: Routes = [
             WebSocketService,
             MemberApi,
             InvitationApi,
-            RefreshTokenService,
+            ActiveSessionService,
 
             provideEffects(mainEffects),
 
@@ -57,7 +57,7 @@ export const routes: Routes = [
             provideState(columnFeature),
             provideState(memberFeature),
             provideState(invitationFeature),
-            provideState(refreshTokenFeature),
+            provideState(activeSessionFeature),
         ],
         children: [
             ...workspacesRoutes,

@@ -2,6 +2,7 @@ package user
 
 import (
 	"errors"
+	"io"
 	"net/mail"
 
 	"github.com/gin-gonic/gin"
@@ -22,7 +23,7 @@ var (
 func Register(resolve core.Resolve, router *gin.RouterGroup, verifier authContract.PasswordVerifier, cookies httpx.CookieConfig) {
 	router.GET("/me", handleMe(resolve))
 	router.PATCH("", handleUpdateMe(resolve))
-	router.POST("/change-password", handleChangePassword(resolve, verifier))
+	router.POST("/change-password", handleChangePassword(resolve, verifier, cookies))
 	router.POST("/delete-account", handleDeleteAccount(resolve, cookies))
 }
 
@@ -48,7 +49,7 @@ func handleMe(resolve core.Resolve) gin.HandlerFunc {
 	}
 }
 
-func handleChangePassword(resolve core.Resolve, verifier authContract.PasswordVerifier) gin.HandlerFunc {
+func handleChangePassword(resolve core.Resolve, verifier authContract.PasswordVerifier, cookies httpx.CookieConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		a, ok := actor.From(c.Request.Context())
 		if !ok {
@@ -69,8 +70,9 @@ func handleChangePassword(resolve core.Resolve, verifier authContract.PasswordVe
 		}
 
 		ok, err = contract.ExecPasswordChange(c.Request.Context(), resolve(), contract.PasswordChange{
-			IdentityId: a.IdentityID,
-			Password:   securePassword,
+			IdentityId:      a.IdentityID,
+			CurrentPassword: secure.Secret(data.CurrentPassword),
+			Password:        securePassword,
 		})
 		if err != nil {
 			httpx.Fail(c, err)
@@ -79,6 +81,19 @@ func handleChangePassword(resolve core.Resolve, verifier authContract.PasswordVe
 		if !ok {
 			httpx.Fail(c, errors.New("password was not changed"))
 			return
+		}
+
+		if a.SessionID > 0 {
+			rotated, err := authContract.ExecRotateSession(c.Request.Context(), resolve(), authContract.RotateSession{
+				IP:          c.ClientIP(),
+				UserAgent:   c.Request.UserAgent(),
+				ElevateSudo: true,
+			})
+			if err != nil {
+				httpx.Fail(c, err)
+				return
+			}
+			httpx.SetSession(c, cookies, rotated.Token, rotated.Duration)
 		}
 
 		httpx.Success(c, true)
@@ -100,7 +115,6 @@ func handleUpdateMe(resolve core.Resolve) gin.HandlerFunc {
 		}
 
 		address, err := mail.ParseAddress(data.Email)
-		// already verified but still we should always check errors
 		if err != nil {
 			httpx.Fail(c, httpx.Invalid(err))
 			return
@@ -132,10 +146,18 @@ func handleDeleteAccount(resolve core.Resolve, cookies httpx.CookieConfig) gin.H
 			return
 		}
 
-		ok, err := contract.ExecAccountDelete(c.Request.Context(), resolve(), contract.AccountDelete{
-			IdentityID: a.IdentityID,
-		})
+		var data deleteAccountDTO
+		if c.Request.Body != nil {
+			if err := c.ShouldBindJSON(&data); err != nil && !errors.Is(err, io.EOF) {
+				httpx.Fail(c, httpx.Invalid(err))
+				return
+			}
+		}
 
+		ok, err := contract.ExecAccountDelete(c.Request.Context(), resolve(), contract.AccountDelete{
+			IdentityID:      a.IdentityID,
+			CurrentPassword: secure.Secret(data.CurrentPassword),
+		})
 		if err != nil {
 			httpx.Fail(c, err)
 			return

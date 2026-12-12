@@ -17,7 +17,7 @@ database:
   type: "sqlite" # or "postgres"
   url: "file::memory:?cache=shared&_foreign_keys=on"
 
-# for jwt signing and verification
+# master secret key (minimum 32 bytes in prod; never use this example value)
 secret_key: "a-string-secret-at-least-256-bits-long"
 
 smtp:
@@ -28,7 +28,8 @@ smtp:
   from: "org@lumna.com"
   server_url: "http://localhost:8080"
 
-# token lifetimes in minutes (defaults: 15 / 43200)
+# session lifetimes in minutes (defaults: 20160 / 43200 / 15)
 auth:
-  access_ttl: 15
-  refresh_ttl: 43200
+  idle_ttl: 20160
+  absolute_ttl: 43200
+  sudo_ttl: 15

@@ -3,12 +3,10 @@ package domain
 import "gitlab.com/shaninalex/lumna/app/core/errs"
 
 var (
-	ErrTokenUnknown        = errs.Define(errs.KindUnauthenticated, "REFRESH_TOKEN_UNKNOWN", "refresh token is not recognized")
-	ErrTokenExpired        = errs.Define(errs.KindUnauthenticated, "REFRESH_TOKEN_EXPIRED", "refresh token has expired")
-	ErrTokenRevoked        = errs.Define(errs.KindUnauthenticated, "REFRESH_TOKEN_REVOKED", "refresh token has been revoked")
-	ErrEmptyToken          = errs.Define(errs.KindValidation, "REFRESH_TOKEN_EMPTY", "refresh token is empty")
-	ErrBadAccessToken      = errs.Define(errs.KindUnauthenticated, "ACCESS_TOKEN_INVALID", "access token is missing or invalid")
-	ErrAccessClaimsInvalid = errs.Define(errs.KindValidation, "ACCESS_CLAIMS_INVALID", "invalid access claims")
-	ErrTokenNotBelongs     = errs.Define(errs.KindNotFound, "REFRESH_TOKEN_NOT_OWNED", "token not belongs to given actor")
-	ErrNotFound            = errs.Define(errs.KindNotFound, "REFRESH_TOKEN_NOT_FOUND", "refresh token not found")
+	ErrSessionInvalid     = errs.Define(errs.KindUnauthenticated, "SESSION_INVALID", "session is missing or invalid")
+	ErrSessionExpired     = errs.Define(errs.KindUnauthenticated, "SESSION_EXPIRED", "session has expired")
+	ErrSessionRevoked     = errs.Define(errs.KindUnauthenticated, "SESSION_REVOKED", "session has been revoked")
+	ErrSessionNotFound    = errs.Define(errs.KindNotFound, "SESSION_NOT_FOUND", "session not found")
+	ErrSessionNotOwned    = errs.Define(errs.KindNotFound, "SESSION_NOT_OWNED", "session does not belong to actor")
+	ErrBadInvitationToken = errs.Define(errs.KindUnauthenticated, "INVITATION_TOKEN_INVALID", "invitation token is missing or invalid")
 )

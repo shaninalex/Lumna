@@ -11,7 +11,10 @@ import (
 func Register(resolve core.Resolve, cookies httpx.CookieConfig, router *gin.RouterGroup) {
 	router.POST("/login", HandleLogin(resolve, cookies))
 	router.POST("/logout", handleLogout(resolve, cookies))
-	router.POST("/refresh", handleRefresh(resolve, cookies))
+}
+
+func RegisterPrivate(resolve core.Resolve, cookies httpx.CookieConfig, router *gin.RouterGroup) {
+	router.POST("/sudo", handleSudo(resolve, cookies))
 }
 
 func HandleLogin(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFunc {
@@ -23,43 +26,28 @@ func HandleLogin(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFu
 		}
 
 		session, err := contract.ExecEmailLogin(c.Request.Context(), resolve(), contract.EmailLogin{
-			Email:    data.Email,
-			Password: secure.Secret(data.Password),
+			Email:        data.Email,
+			Password:     secure.Secret(data.Password),
+			IP:           c.ClientIP(),
+			UserAgent:    c.Request.UserAgent(),
+			CurrentToken: secure.Secret(httpx.ReadSessionCookie(c, cookies)),
 		})
 		if err != nil {
 			httpx.Fail(c, err)
 			return
 		}
 
-		writeSession(c, cookies, session)
+		httpx.SetSession(c, cookies, session.Token, session.Duration)
 		httpx.Success(c, nil, "Login successful")
-	}
-}
-
-func handleRefresh(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		refreshToken, _ := c.Cookie(httpx.CookieRefreshToken)
-
-		session, err := contract.ExecRefreshSession(c.Request.Context(), resolve(), contract.RefreshSession{
-			RefreshToken: secure.Secret(refreshToken),
-		})
-		if err != nil {
-			httpx.ClearSession(c, cookies)
-			httpx.Fail(c, err)
-			return
-		}
-
-		writeSession(c, cookies, session)
-		httpx.Success(c, nil, "Session refreshed")
 	}
 }
 
 func handleLogout(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		refreshToken, _ := c.Cookie(httpx.CookieRefreshToken)
+		token := httpx.ReadSessionCookie(c, cookies)
 
 		if _, err := contract.ExecLogout(c.Request.Context(), resolve(), contract.Logout{
-			RefreshToken: secure.Secret(refreshToken),
+			SessionToken: secure.Secret(token),
 		}); err != nil {
 			httpx.Fail(c, err)
 			return
@@ -70,9 +58,25 @@ func handleLogout(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerF
 	}
 }
 
-func writeSession(c *gin.Context, cookies httpx.CookieConfig, s contract.SessionView) {
-	httpx.SetSession(c, cookies,
-		s.AccessToken, s.AccessTokenDuration,
-		s.RefreshToken, s.RefreshTokenDuration,
-	)
+func handleSudo(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		data, err := httpx.BindPayload(c, sudoDTO{})
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+
+		session, err := contract.ExecElevateSession(c.Request.Context(), resolve(), contract.ElevateSession{
+			Password:  secure.Secret(data.Password),
+			IP:        c.ClientIP(),
+			UserAgent: c.Request.UserAgent(),
+		})
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+
+		httpx.SetSession(c, cookies, session.Token, session.Duration)
+		httpx.Success(c, map[string]any{"sudo_until": session.SudoUntil}, "Session elevated")
+	}
 }

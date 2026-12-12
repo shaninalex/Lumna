@@ -7,12 +7,10 @@ import (
 	"gitlab.com/shaninalex/lumna/app/core/bus"
 )
 
-type RefreshTokensList struct {
-	IdentityID int
-}
+type SessionsList struct{}
 
-func (RefreshTokensList) Permission() (action string, scope int) { return "", 0 }
+func (SessionsList) Permission() (action string, scope int) { return "", 0 }
 
-func AskRefreshTokensList(ctx context.Context, a *core.App, q RefreshTokensList) ([]RefreshTokenView, error) {
-	return bus.Ask[RefreshTokensList, []RefreshTokenView](ctx, a.Queries, q)
+func AskSessionsList(ctx context.Context, a *core.App, q SessionsList) ([]SessionItemView, error) {
+	return bus.Ask[SessionsList, []SessionItemView](ctx, a.Queries, q)
 }

@@ -6,19 +6,11 @@ import (
 	"gitlab.com/shaninalex/lumna/app/modules/auth/contract"
 )
 
-// AuthMiddleware turns the access-token cookie into an actor in the request
-// context. It calls the auth module's Verifier directly — a signature check
-// needs no bus, no transaction and no database.
-//
-// Everything downstream reads the actor from ctx, never a user object: that
-// is what keeps handlers from depending on the identity module.
-func AuthMiddleware(verifier contract.Verifier[actor.Actor]) gin.HandlerFunc {
+func AuthMiddleware(verifier contract.Verifier[actor.Actor], cookies CookieConfig) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// A missing cookie is an empty token, and the verifier already
-		// rejects that — one source of truth for "not authenticated".
-		accessToken, _ := c.Cookie(CookieAccessToken)
+		token := ReadSessionCookie(c, cookies)
 
-		a, err := verifier.Verify(c.Request.Context(), accessToken)
+		a, err := verifier.Verify(c.Request.Context(), token)
 		if err != nil {
 			Fail(c, err)
 			c.Abort()

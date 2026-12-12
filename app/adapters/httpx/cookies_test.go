@@ -19,7 +19,7 @@ func sessionCookies(t *testing.T, cfg httpx.CookieConfig, clear bool) map[string
 	if clear {
 		httpx.ClearSession(c, cfg)
 	} else {
-		httpx.SetSession(c, cfg, "access", time.Minute, "refresh", time.Hour)
+		httpx.SetSession(c, cfg, "lmn_ses_test", time.Hour)
 	}
 
 	cookies := map[string]*http.Cookie{}
@@ -29,22 +29,21 @@ func sessionCookies(t *testing.T, cfg httpx.CookieConfig, clear bool) map[string
 	return cookies
 }
 
-func TestSessionCookiesSameSite(t *testing.T) {
+func TestSessionCookieAttributes(t *testing.T) {
 	tests := []struct {
-		name        string
-		cfg         httpx.CookieConfig
-		wantAccess  http.SameSite
-		wantRefresh http.SameSite
+		name     string
+		cfg      httpx.CookieConfig
+		wantName string
 	}{
 		{
-			name:       "production over https (issue #16)",
-			cfg:        httpx.CookieConfig{Secure: true},
-			wantAccess: http.SameSiteLaxMode, wantRefresh: http.SameSiteStrictMode,
+			name:     "production over https uses __Host- prefix",
+			cfg:      httpx.CookieConfig{Secure: true},
+			wantName: httpx.CookieSessionProd,
 		},
 		{
-			name:       "local development over http",
-			cfg:        httpx.CookieConfig{Secure: false},
-			wantAccess: http.SameSiteLaxMode, wantRefresh: http.SameSiteStrictMode,
+			name:     "local development over http",
+			cfg:      httpx.CookieConfig{Secure: false},
+			wantName: httpx.CookieSessionDev,
 		},
 	}
 
@@ -52,18 +51,27 @@ func TestSessionCookiesSameSite(t *testing.T) {
 		for _, clear := range []bool{false, true} {
 			t.Run(tt.name, func(t *testing.T) {
 				cookies := sessionCookies(t, tt.cfg, clear)
-				access, refresh := cookies[httpx.CookieAccessToken], cookies[httpx.CookieRefreshToken]
-				if access == nil || refresh == nil {
-					t.Fatalf("missing cookies: %v", cookies)
+				if len(cookies) != 1 {
+					t.Fatalf("cookie count = %d, want 1 (%v)", len(cookies), cookies)
 				}
-				if access.SameSite != tt.wantAccess {
-					t.Errorf("access_token SameSite = %v, want %v", access.SameSite, tt.wantAccess)
+				ck := cookies[tt.wantName]
+				if ck == nil {
+					t.Fatalf("missing cookie %q in %v", tt.wantName, cookies)
 				}
-				if refresh.SameSite != tt.wantRefresh {
-					t.Errorf("refresh_token SameSite = %v, want %v", refresh.SameSite, tt.wantRefresh)
+				if ck.SameSite != http.SameSiteLaxMode {
+					t.Errorf("SameSite = %v, want %v", ck.SameSite, http.SameSiteLaxMode)
 				}
-				if access.Secure != tt.cfg.Secure || refresh.Secure != tt.cfg.Secure {
-					t.Errorf("Secure flag does not follow config")
+				if !ck.HttpOnly {
+					t.Errorf("HttpOnly = false, want true")
+				}
+				if ck.Path != "/" {
+					t.Errorf("Path = %q, want /", ck.Path)
+				}
+				if ck.Secure != tt.cfg.Secure {
+					t.Errorf("Secure = %v, want %v", ck.Secure, tt.cfg.Secure)
+				}
+				if clear && ck.MaxAge >= 0 {
+					t.Errorf("MaxAge on clear = %d, want < 0", ck.MaxAge)
 				}
 			})
 		}

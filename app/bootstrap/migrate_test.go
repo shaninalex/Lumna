@@ -12,7 +12,10 @@ import (
 	"gitlab.com/shaninalex/lumna/app/platform/database"
 )
 
-const initVersion = 20261116005709
+const (
+	initVersion     = 20261116005709
+	sessionsVersion = 20261212101000
+)
 
 var migrations = os.DirFS("../../resources/migrations")
 
@@ -63,19 +66,20 @@ var _ = Describe("Migrator", func() {
 	It("applies every migration to an empty database", func() {
 		Expect(migrator.Up()).To(Succeed())
 
-		expectVersion(initVersion, false)
+		expectVersion(sessionsVersion, false)
 		Expect(tables(db)).To(ContainElements(
-			"identities", "credentials", "refresh_tokens",
+			"identities", "credentials", "sessions",
 			"workspaces", "identity_workspaces", "projects", "workspace_invitations",
 			"scopes", "stages", "work_items", "work_items_assignees",
 			"journal", "notifications", "notification_recipients", "email_queue",
 		))
+		Expect(tables(db)).NotTo(ContainElement("refresh_tokens"))
 	})
 
 	It("treats a second run as no change", func() {
 		Expect(migrator.Up()).To(Succeed())
 		Expect(migrator.Up()).To(Succeed())
-		expectVersion(initVersion, false)
+		expectVersion(sessionsVersion, false)
 	})
 
 	It("rolls everything back and can apply again", func() {
@@ -86,13 +90,15 @@ var _ = Describe("Migrator", func() {
 		Expect(tables(db)).To(ConsistOf("schema_migrations"), "down must drop every table up creates")
 
 		Expect(migrator.Up()).To(Succeed())
-		expectVersion(initVersion, false)
+		expectVersion(sessionsVersion, false)
 	})
 
 	It("rolls back a single step", func() {
 		Expect(migrator.Up()).To(Succeed())
 		Expect(migrator.Down(1)).To(Succeed())
-		expectVersion(0, false)
+		expectVersion(initVersion, false)
+		Expect(tables(db)).To(ContainElement("refresh_tokens"))
+		Expect(tables(db)).NotTo(ContainElement("sessions"))
 	})
 
 	It("rolls back everything when asked for more steps than were applied", func() {
@@ -110,12 +116,12 @@ var _ = Describe("Migrator", func() {
 	It("refuses to migrate a dirty database until the version is forced", func() {
 		Expect(migrator.Up()).To(Succeed())
 		Expect(db.From(context.Background()).Exec("UPDATE schema_migrations SET dirty = 1").Error).To(Succeed())
-		expectVersion(initVersion, true)
+		expectVersion(sessionsVersion, true)
 
 		Expect(migrator.Up()).To(MatchError(ContainSubstring("Dirty database")))
 
-		Expect(migrator.Force(initVersion)).To(Succeed())
-		expectVersion(initVersion, false)
+		Expect(migrator.Force(sessionsVersion)).To(Succeed())
+		expectVersion(sessionsVersion, false)
 		Expect(migrator.Up()).To(Succeed())
 	})
 })

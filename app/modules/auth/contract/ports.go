@@ -9,15 +9,13 @@ import (
 )
 
 type IdentityAuthenticator interface {
-
-	// VerifyPassword authenticate user by email/password
 	VerifyPassword(ctx context.Context, email string, password secure.Secret) (int, error)
+	VerifyPasswordByID(ctx context.Context, identityID int, password secure.Secret) error
 }
 
-type IdentityProvisioner interface {
-
-	// EnsureIdentityByEmail - Get or create identity. Need for OAuth flow.
-	EnsureIdentityByEmail(ctx context.Context, email, fullName string) (int, error)
+type SessionDisconnector interface {
+	DisconnectSession(ctx context.Context, sessionID int)
+	DisconnectIdentity(ctx context.Context, identityID int, exceptSessionID int)
 }
 
 type Verifier[T any] interface {
@@ -37,10 +35,7 @@ func (c InvitationClaims) Validate() error {
 	if _, err := mail.ParseAddress(c.Email); err != nil {
 		return errors.Join(errInvalidInvitationClaims, err)
 	}
-	if c.InvitationID == 0 {
-		return errInvalidInvitationClaims
-	}
-	if c.WorkspaceId == 0 {
+	if c.InvitationID == 0 || c.WorkspaceId == 0 {
 		return errInvalidInvitationClaims
 	}
 	return nil
@@ -50,7 +45,6 @@ type PasswordVerifier interface {
 	Verify(pwd secure.Secret) int
 }
 
-type RefreshTokensCleaner interface {
-	// Run start refresh tokens watcher to remove expired ones. Blocks.
+type SessionsCleaner interface {
 	Run(ctx context.Context)
 }

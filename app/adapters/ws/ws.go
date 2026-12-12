@@ -1,9 +1,10 @@
 package ws
 
 import (
-	"fmt"
 	"log"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -19,23 +20,58 @@ const (
 )
 
 type Feed interface {
-	Attach(identityID int) (*realtime.Subscriber, func())
+	Attach(identityID, sessionID int) (*realtime.Subscriber, func())
 }
 
 type Config struct {
 	AllowedOrigins []string
+	SecureCookies  bool
 }
 
-var upgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool {
-		return true
-	},
+func NewUpgrader(cfg Config) websocket.Upgrader {
+	allowed := make(map[string]struct{}, len(cfg.AllowedOrigins))
+	for _, raw := range cfg.AllowedOrigins {
+		if norm := normalizeOrigin(raw); norm != "" {
+			allowed[norm] = struct{}{}
+		}
+	}
+
+	return websocket.Upgrader{
+		CheckOrigin: func(r *http.Request) bool {
+			origin := r.Header.Get("Origin")
+			if origin == "" {
+				return false
+			}
+			u, err := url.Parse(origin)
+			if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+				return false
+			}
+			if cfg.SecureCookies && u.Scheme != "https" {
+				return false
+			}
+			if _, ok := allowed[strings.ToLower(u.Scheme+"://"+u.Host)]; ok {
+				return true
+			}
+			return strings.EqualFold(u.Host, r.Host)
+		},
+	}
 }
 
-func RegisterWebsocketRoute(feed Feed, verifier authc.Verifier[actor.Actor], router *gin.Engine) {
+func normalizeOrigin(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return ""
+	}
+	return strings.ToLower(u.Scheme + "://" + u.Host)
+}
+
+func RegisterWebsocketRoute(feed Feed, verifier authc.Verifier[actor.Actor], cfg Config, router *gin.Engine) {
+	cookies := httpx.CookieConfig{Secure: cfg.SecureCookies}
+	up := NewUpgrader(cfg)
+
 	private := router.Group("")
-	private.Use(httpx.AuthMiddleware(verifier))
-	private.GET("/ws", handle(feed, upgrader))
+	private.Use(httpx.AuthMiddleware(verifier, cookies))
+	private.GET("/ws", handle(feed, up))
 }
 
 func handle(feed Feed, up websocket.Upgrader) gin.HandlerFunc {
@@ -46,7 +82,7 @@ func handle(feed Feed, up websocket.Upgrader) gin.HandlerFunc {
 			log.Printf("Upgrade error: %v", err)
 			return
 		}
-		sub, detach := feed.Attach(a.IdentityID)
+		sub, detach := feed.Attach(a.IdentityID, a.SessionID)
 		defer detach()
 
 		go readPump(conn)
@@ -58,17 +94,14 @@ func readPump(conn *websocket.Conn) {
 	defer conn.Close()
 
 	for {
-		messageType, message, err := conn.ReadMessage()
-		if err != nil {
-			log.Printf("Read error: %v", err)
+		if _, _, err := conn.ReadMessage(); err != nil {
 			break
 		}
-		fmt.Println(messageType, message)
 	}
 }
 
 func writePump(conn *websocket.Conn, in <-chan realtime.Envelope) {
-	ping := time.NewTicker(time.Second)
+	ping := time.NewTicker(30 * time.Second)
 
 	defer ping.Stop()
 	defer conn.Close()
@@ -77,7 +110,11 @@ func writePump(conn *websocket.Conn, in <-chan realtime.Envelope) {
 		select {
 		case e, ok := <-in:
 			if !ok {
-				_ = conn.WriteMessage(websocket.CloseMessage, nil)
+				_ = conn.SetWriteDeadline(time.Now().Add(writeWait))
+				_ = conn.WriteMessage(
+					websocket.CloseMessage,
+					websocket.FormatCloseMessage(websocket.ClosePolicyViolation, "session revoked"),
+				)
 				return
 			}
 			dto, ok := encode(e)

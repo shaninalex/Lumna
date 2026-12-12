@@ -241,6 +241,7 @@ See [docs/docs-site.md](docs/docs-site.md).
   - Test backup, restore, and version upgrade migrations on real data
   - Use Lumna daily to manage Lumna's own roadmap and issues, fixing every rough edge found in real usage
   - Basic load, WebSocket reconnect, and soak testing
+- [ ] Squash all pre-release SQL migrations into a single initial schema before v1.0.0
 - [ ] **Release v1.0.0**
 
 **Done when:** v1.0.0 is tagged, packaged, documented on the public Hugo site, controllable end-to-end

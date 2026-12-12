@@ -4,7 +4,7 @@ export * from './invitation';
 export * from './member';
 export * from './notification';
 export * from './project';
-export * from './refresh_token';
+export * from './session';
 export * from './task';
 export * from './user';
 export * from './workspace';

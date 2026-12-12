@@ -6,16 +6,9 @@ import (
 	"gitlab.com/shaninalex/lumna/app/core/secure"
 )
 
-// Authenticator verifies a password without letting the hash leave identity
 type Authenticator interface {
 	VerifyPassword(ctx context.Context, email string, password secure.Secret) (int, error)
-}
-
-// Provisioner resolves an email to an identity id, creating the identity if
-// this is the first time we see it — just-in-time provisioning for logins
-// through an external provider, where no registration ever happened.
-type Provisioner interface {
-	EnsureIdentityByEmail(ctx context.Context, email, fullName string) (int, error)
+	VerifyPasswordByID(ctx context.Context, identityID int, password secure.Secret) error
 }
 
 type Profiler interface {

@@ -1,5 +1,5 @@
 export * from './change-password'
-export * from './manage-refresh-tokens'
+export * from './manage-sessions'
 export * from './account-form'
 export * from './account-remove'
 export * from './remove-member-button'

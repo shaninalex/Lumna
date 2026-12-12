@@ -19,7 +19,11 @@ export class UserEffects {
         this.actions$.pipe(
             ofType(actionUser.changePassword),
             switchMap((action) =>
-                this.api.changePassword({password: action.password, password_confirm: action.passwordConfirm}).pipe(
+                this.api.changePassword({
+                    current_password: action.currentPassword,
+                    password: action.password,
+                    password_confirm: action.passwordConfirm,
+                }).pipe(
                     switchMap(() => of(actionUser.changePasswordSuccess())),
                     catchError((err: HttpErrorResponse) =>
                         of(actionUser.changePasswordFailed({errors: fromErrorResponse(err)}))
@@ -46,8 +50,8 @@ export class UserEffects {
     delete$ = createEffect(() =>
         this.actions$.pipe(
             ofType(actionUser.delete),
-            switchMap(() =>
-                this.api.delete().pipe(
+            switchMap((action) =>
+                this.api.delete(action.currentPassword ? { current_password: action.currentPassword } : undefined).pipe(
                     switchMap(() => of(actionSession.loggedOut())),
                     catchError((err: HttpErrorResponse) => of(actionUser.deleteFailed({errors: fromErrorResponse(err)})))
                 )

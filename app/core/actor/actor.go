@@ -1,11 +1,20 @@
 package actor
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 type Actor struct {
 	IdentityID  int
+	SessionID   int
 	WorkspaceID int
-	IsSystem    bool // CLI, migrations, outbox-relay
+	SudoUntil   time.Time
+	IsSystem    bool
+}
+
+func (a Actor) HasSudo(now time.Time) bool {
+	return !a.SudoUntil.IsZero() && now.Before(a.SudoUntil)
 }
 
 func System() Actor { return Actor{IsSystem: true} }

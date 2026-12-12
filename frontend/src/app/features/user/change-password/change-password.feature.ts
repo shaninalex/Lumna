@@ -11,9 +11,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SpinnerComponent } from '@shared/ui';
 
 const defaultValue = {
+    currentPassword: '',
     password: '',
     passwordConfirm: '',
-}
+};
 
 @Component({
     imports: [FormField, SpinnerComponent, MatButton, MatFormFieldModule, MatInput],
@@ -21,6 +22,15 @@ const defaultValue = {
     template: `
         <form (submit)="onSubmit($event)">
             <div class="mb-4">
+                <mat-form-field class="w-100 mb-3">
+                    <mat-label>Current password</mat-label>
+                    <input matInput type="password" id="current-password" placeholder="***" [formField]="changePasswordForm.currentPassword">
+                    @if (changePasswordForm().dirty() && changePasswordForm.currentPassword().invalid()) {
+                        @for (error of changePasswordForm.currentPassword().errors(); track error.kind) {
+                            <mat-error>{{ error.message }}</mat-error>
+                        }
+                    }
+                </mat-form-field>
                 <mat-form-field class="w-100 mb-3">
                     <mat-label>New password</mat-label>
                     <input matInput type="password" id="password" placeholder="***" [formField]="changePasswordForm.password">
@@ -47,7 +57,6 @@ const defaultValue = {
             </div>
         </form>
     `,
-
 })
 export class ChangePasswordFeature {
     private store = inject(Store);
@@ -55,14 +64,15 @@ export class ChangePasswordFeature {
     private destroyRef = inject(DestroyRef);
     loading = signal(false);
 
-    changePassword = signal<{ password: string; passwordConfirm: string }>(defaultValue);
+    changePassword = signal<{ currentPassword: string; password: string; passwordConfirm: string }>(defaultValue);
     changePasswordForm = form(this.changePassword, (schemaPath) => {
         debounce(schemaPath.password, 500);
         debounce(schemaPath.passwordConfirm, 500);
+        required(schemaPath.currentPassword, { message: 'Current password is required' });
         required(schemaPath.password, { message: 'Password is required' });
         required(schemaPath.passwordConfirm, { message: 'Password confirmation is required' });
-        minLength(schemaPath.password, 8, {message: 'Password must be at least 8 characters'});
-        validate(schemaPath.passwordConfirm, ({value, valueOf}) => {
+        minLength(schemaPath.password, 8, { message: 'Password must be at least 8 characters' });
+        validate(schemaPath.passwordConfirm, ({ value, valueOf }) => {
             const confirmPassword = value();
             const password = valueOf(schemaPath.password);
             if (confirmPassword !== password) {
@@ -79,28 +89,29 @@ export class ChangePasswordFeature {
         this.actions$.pipe(
             ofType(actionUser.changePasswordSuccess, actionUser.changePasswordFailed),
             tap(() => {
-                this.changePassword.set({...defaultValue})
-                this.changePasswordForm().reset()
-                this.loading.set(false)
+                this.changePassword.set({ ...defaultValue });
+                this.changePasswordForm().reset();
+                this.loading.set(false);
             }),
             takeUntilDestroyed(this.destroyRef),
-        ).subscribe()
+        ).subscribe();
 
         this.actions$.pipe(
             ofType(actionUser.changePassword),
             takeUntilDestroyed(this.destroyRef),
             tap(() => this.loading.set(true)),
-        ).subscribe()
+        ).subscribe();
     }
 
     onSubmit(event: Event): void {
         event.preventDefault();
         if (this.changePasswordForm().errors().length) {
-            return
+            return;
         }
         this.store.dispatch(actionUser.changePassword({
+            currentPassword: this.changePassword().currentPassword,
             password: this.changePassword().password,
             passwordConfirm: this.changePassword().passwordConfirm,
-        }))
+        }));
     }
 }

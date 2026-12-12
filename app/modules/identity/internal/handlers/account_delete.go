@@ -4,16 +4,34 @@ import (
 	"context"
 
 	"gitlab.com/shaninalex/lumna/app/core/actor"
+	"gitlab.com/shaninalex/lumna/app/core/bus"
 	"gitlab.com/shaninalex/lumna/app/modules/identity/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/identity/internal/domain"
+	"gitlab.com/shaninalex/lumna/app/platform/clock"
 )
 
 type AccountDelete struct {
-	repo domain.IdentityRepo
+	repo      domain.IdentityRepo
+	credsRepo domain.CredentialRepo
+	hasher    domain.Hasher
+	events    *bus.EventBus
+	clock     clock.Clock
 }
 
-func NewAccountDelete(repo domain.IdentityRepo) *AccountDelete {
-	return &AccountDelete{repo: repo}
+func NewAccountDelete(
+	repo domain.IdentityRepo,
+	credsRepo domain.CredentialRepo,
+	hasher domain.Hasher,
+	events *bus.EventBus,
+	clk clock.Clock,
+) *AccountDelete {
+	return &AccountDelete{
+		repo:      repo,
+		credsRepo: credsRepo,
+		hasher:    hasher,
+		events:    events,
+		clock:     clk,
+	}
 }
 
 func (s *AccountDelete) Handle(ctx context.Context, cmd contract.AccountDelete) (bool, error) {
@@ -21,8 +39,32 @@ func (s *AccountDelete) Handle(ctx context.Context, cmd contract.AccountDelete) 
 	if !ok || a.IdentityID != cmd.IdentityID {
 		return false, contract.ErrInvalidCredentials
 	}
+
+	now := s.clock.Now()
+	if current := cmd.CurrentPassword.Reveal(); current != "" {
+		cred, err := s.credsRepo.ByIdentityAndProvider(ctx, cmd.IdentityID, domain.EmailCredentialProvider)
+		if err != nil {
+			return false, err
+		}
+		if err := s.hasher.Verify(cred.PasswordHash, current); err != nil {
+			return false, contract.ErrInvalidCredentials
+		}
+	} else if !a.HasSudo(now) {
+		return false, contract.ErrReauthRequired
+	}
+
 	if err := s.repo.Delete(ctx, cmd.IdentityID); err != nil {
 		return false, err
 	}
+
+	if s.events != nil {
+		if err := s.events.Publish(ctx, contract.IdentityDeleted{
+			IdentityID: cmd.IdentityID,
+			At:         now,
+		}); err != nil {
+			return false, err
+		}
+	}
+
 	return true, nil
 }

@@ -9,19 +9,21 @@ info:
 
     ## Authentication
 
-    Authentication is **cookie based**. `POST /api/v1/auth/login` (and
-    `POST /api/v1/auth/refresh`) respond with two `Set-Cookie` headers:
+    Authentication is **cookie based**. `POST /api/v1/auth/login` sets a single
+    stateful opaque session cookie (`__Host-lumna_session` when `serve.secure_cookies`
+    is enabled, `lumna_session` in local HTTP dev):
 
-    | Cookie          | Path           | Purpose                                                  |
-    | --------------- | -------------- | -------------------------------------------------------- |
-    | `access_token`  | `/`            | Short lived JWT read by the auth middleware on every private route |
-    | `refresh_token` | `/api/v1/auth` | Long lived opaque token, used by `/auth/refresh` and `/auth/logout` |
+    | Cookie                                   | Path | Purpose                                                      |
+    | ---------------------------------------- | ---- | ------------------------------------------------------------ |
+    | `__Host-lumna_session` / `lumna_session` | `/`  | Stateful opaque session token (`lmn_ses_...`), verified server-side |
 
-    Both are `HttpOnly`. With secure cookies enabled they are also `Secure` and
-    `SameSite=None`, otherwise `SameSite=Lax`. Lifetimes come from the server config.
+    The cookie is `HttpOnly` and `SameSite=Lax` (plus `Secure` when
+    `serve.secure_cookies` is enabled). Lifetimes come from `auth.idle_ttl`,
+    `auth.absolute_ttl`, and `auth.sudo_ttl`.
 
-    Everything under `/api/v1` except the `/api/v1/auth/*` group requires a valid
-    `access_token`; otherwise the middleware answers `401` with code `AUTH006`.
+    Everything under `/api/v1` except `POST /api/v1/auth/login` and
+    `POST /api/v1/auth/logout` requires a valid session cookie; otherwise the
+    middleware answers `401` (`SESSION_INVALID`, `SESSION_EXPIRED`, or `SESSION_REVOKED`).
 
     ## Response envelope
 
@@ -54,11 +56,11 @@ servers:
 
 tags:
   - name: auth
-    description: Login, logout and token refresh
+    description: Login, logout and sudo elevation
   - name: user
     description: Current identity and account management
   - name: sessions
-    description: Refresh tokens of the current identity
+    description: Active sessions of the current identity
   - name: workspaces
     description: Top level tenant container
   - name: members
@@ -84,9 +86,9 @@ paths:
       tags: [auth]
       summary: Log in with email and password
       description: |
-        Verifies the credentials and sets the `access_token` and `refresh_token`
-        cookies. The body carries no `data`; load the identity with
-        `GET /api/v1/user/me`.
+        Verifies the credentials and sets the stateful session cookie. If an
+        existing session cookie is present, it is rotated. The body carries no
+        `data`; load the identity with `GET /api/v1/user/me`.
       operationId: login
       security: []
       requestBody:
@@ -100,7 +102,7 @@ paths:
           description: Authenticated
           headers:
             Set-Cookie:
-              $ref: '#/components/headers/SessionCookies'
+              $ref: '#/components/headers/SessionCookie'
           content:
             application/json:
               schema:
@@ -111,7 +113,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Invalid credentials (`AUTH001`)
+          description: Invalid credentials (`INVALID_CREDENTIALS`)
           content:
             application/json:
               schema:
@@ -122,17 +124,16 @@ paths:
       tags: [auth]
       summary: Log out
       description: |
-        Deletes the refresh token from the `refresh_token` cookie and expires both
-        cookies.
+        Revokes the current session, closes its WebSocket connections, and
+        clears the session cookie. Idempotent when no session is present.
       operationId: logout
-      security:
-        - refreshCookie: []
+      security: []
       responses:
         '200':
           description: Logged out
           headers:
             Set-Cookie:
-              description: Both cookies are sent back with `Max-Age=-1`.
+              description: Session cookie is cleared with `Max-Age=-1`.
               schema:
                 type: string
           content:
@@ -142,38 +143,42 @@ paths:
               example:
                 status: true
                 messages: ["Logged out"]
-        '401':
-          $ref: '#/components/responses/Unauthorized'
 
-  /api/v1/auth/refresh:
+  /api/v1/auth/sudo:
     post:
       tags: [auth]
-      summary: Rotate the token pair
+      summary: Elevate session (sudo mode)
       description: |
-        Exchanges the `refresh_token` cookie for a new access/refresh pair. On any
-        failure both cookies are cleared.
-      operationId: refresh
-      security:
-        - refreshCookie: []
+        Re-verifies the current identity's password, rotates the session token,
+        and grants an elevated `sudo_until` window for sensitive actions.
+      operationId: elevateSudo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SudoRequest'
       responses:
         '200':
-          description: New cookies issued
+          description: Session rotated with elevated sudo window
           headers:
             Set-Cookie:
-              $ref: '#/components/headers/SessionCookies'
+              $ref: '#/components/headers/SessionCookie'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponse'
-              example:
-                status: true
-                messages: ["Session refreshed"]
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          sudo_until:
+                            type: string
+                            format: date-time
         '401':
-          description: Refresh token unknown (`AUTH002`), expired (`AUTH003`) or revoked (`AUTH004`)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiErrorResponse'
+          $ref: '#/components/responses/Unauthorized'
 
   # ---------------------------------------------------------------- user
   /api/v1/user/me:
@@ -183,7 +188,7 @@ paths:
       operationId: getCurrentUser
       responses:
         '200':
-          description: The identity behind the `access_token` cookie
+          description: The identity behind the session cookie
           content:
             application/json:
               schema:
@@ -236,6 +241,9 @@ paths:
     post:
       tags: [user]
       summary: Change the password of the current identity
+      description: |
+        Requires either `current_password` or an active `sudo_until` window.
+        Revokes all other sessions and rotates the current session cookie.
       operationId: changePassword
       requestBody:
         required: true
@@ -248,21 +256,23 @@ paths:
           $ref: '#/components/responses/SuccessTrue'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '409':
-          description: |
-            Passwords do not match (`AUTH003`), password too weak (`AUTH004`) or the
-            change was rejected (`AUTH002`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiErrorResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /api/v1/user/delete-account:
     post:
       tags: [user]
       summary: Delete the current identity
-      description: Deletes the account and clears both session cookies.
+      description: |
+        Requires either `current_password` or an active `sudo_until` window.
+        Deletes the account, revokes all sessions, and clears the session cookie.
       operationId: deleteAccount
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccount'
       responses:
         '200':
           description: Account deleted
@@ -282,16 +292,18 @@ paths:
                             example: true
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   # ---------------------------------------------------------------- sessions
-  /api/v1/sessions/refresh-tokens:
+  /api/v1/sessions:
     get:
       tags: [sessions]
-      summary: List refresh tokens of the current identity
-      operationId: listRefreshTokens
+      summary: List active sessions of the current identity
+      operationId: listSessions
       responses:
         '200':
-          description: Refresh tokens
+          description: Active sessions
           content:
             application/json:
               schema:
@@ -302,37 +314,23 @@ paths:
                       data:
                         type: array
                         items:
-                          $ref: '#/components/schemas/RefreshToken'
+                          $ref: '#/components/schemas/Session'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /api/v1/sessions/refresh-tokens/{id}:
+  /api/v1/sessions/{id}/revoke:
     parameters:
-      - $ref: '#/components/parameters/RefreshTokenId'
-    delete:
+      - $ref: '#/components/parameters/SessionId'
+    post:
       tags: [sessions]
-      summary: Delete a refresh token
-      operationId: deleteRefreshToken
+      summary: Revoke a session
+      description: |
+        Revokes the specified session and disconnects its WebSocket connections.
+        If the current session is revoked, the session cookie is also cleared.
+      operationId: revokeSession
       responses:
         '200':
-          $ref: '#/components/responses/SuccessTrue'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  /api/v1/sessions/refresh-tokens/{id}/revoke:
-    parameters:
-      - $ref: '#/components/parameters/RefreshTokenId'
-    patch:
-      tags: [sessions]
-      summary: Revoke a refresh token
-      operationId: revokeRefreshToken
-      responses:
-        '200':
-          description: The revoked token
+          description: The revoked session
           content:
             application/json:
               schema:
@@ -341,13 +339,36 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/RefreshToken'
+                        $ref: '#/components/schemas/Session'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/sessions/revoke-others:
+    post:
+      tags: [sessions]
+      summary: Revoke all other sessions of the current identity
+      description: Revokes every active session except the current one and closes their WebSockets.
+      operationId: revokeOtherSessions
+      responses:
+        '200':
+          description: Number of revoked sessions
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [revoked]
+                        properties:
+                          revoked:
+                            type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   # ---------------------------------------------------------------- workspaces
   /api/v1/workspaces:
@@ -1013,25 +1034,18 @@ components:
     cookieAuth:
       type: apiKey
       in: cookie
-      name: access_token
+      name: lumna_session
       description: |
-        Short lived JWT issued by `POST /api/v1/auth/login`. The cookie is
-        `HttpOnly`, so the Authorize dialog of Swagger UI cannot set it. Use the
-        **Session cookies** panel on the documentation page.
-    refreshCookie:
-      type: apiKey
-      in: cookie
-      name: refresh_token
-      description: |
-        Long lived opaque token, scoped to `Path=/api/v1/auth`. Used by
-        `/auth/refresh` and `/auth/logout`.
+        Opaque session cookie (`__Host-lumna_session` when secure cookies are
+        enabled, `lumna_session` in local HTTP dev) issued by `POST /api/v1/auth/login`.
+        The cookie is `HttpOnly`, so the Authorize dialog of Swagger UI cannot
+        set it. Use the **Session cookie** panel on the documentation page.
 
   headers:
-    SessionCookies:
+    SessionCookie:
       description: |
-        Two headers are sent:
-        `access_token=<jwt>; Path=/; Max-Age=<ttl>; HttpOnly[; Secure]` and
-        `refresh_token=<token>; Path=/api/v1/auth; Max-Age=<ttl>; HttpOnly[; Secure]`.
+        `__Host-lumna_session=<token>; Path=/; Max-Age=<ttl>; HttpOnly; Secure; SameSite=Lax`
+        (or `lumna_session` without `Secure` in local HTTP dev).
       schema:
         type: string
 
@@ -1048,11 +1062,11 @@ components:
       required: true
       schema:
         type: integer
-    RefreshTokenId:
+    SessionId:
       name: id
       in: path
       required: true
-      description: Refresh token id
+      description: Session id
       schema:
         type: integer
     ProjectId:
@@ -1095,7 +1109,7 @@ components:
           schema:
             $ref: '#/components/schemas/ApiErrorResponse'
     Unauthorized:
-      description: Missing, expired or invalid `access_token` cookie
+      description: Missing, expired, or revoked session cookie
       content:
         application/json:
           schema:
@@ -1103,8 +1117,8 @@ components:
           example:
             status: false
             errors:
-              - message: access token is missing or invalid
-                code: AUTH006
+              - message: session is missing or invalid
+                code: SESSION_INVALID
     Forbidden:
       description: The current identity may not access this resource
       content:
@@ -1204,10 +1218,21 @@ components:
         full_name:
           type: string
 
+    SudoRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+          format: password
+
     ChangePassword:
       type: object
       required: [password, password_confirm]
       properties:
+        current_password:
+          type: string
+          format: password
         password:
           type: string
           format: password
@@ -1215,26 +1240,40 @@ components:
           type: string
           format: password
 
-    RefreshToken:
+    DeleteAccount:
       type: object
-      required: [id, identity_id, client_id, scopes, expires_at, revoked, created_at]
+      properties:
+        current_password:
+          type: string
+          format: password
+
+    Session:
+      type: object
+      required: [id, ip, user_agent, created_at, last_seen_at, idle_expires_at, absolute_expires_at, is_current]
       properties:
         id:
           type: integer
-        identity_id:
-          type: integer
-        client_id:
+        ip:
           type: string
-        scopes:
+        user_agent:
           type: string
-        expires_at:
-          type: string
-          format: date-time
-        revoked:
-          type: boolean
         created_at:
           type: string
           format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        idle_expires_at:
+          type: string
+          format: date-time
+        absolute_expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+        is_current:
+          type: boolean
 
     # ------------------------------------------------------------ workspaces
     Workspace:

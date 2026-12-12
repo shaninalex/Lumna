@@ -8,38 +8,70 @@ import (
 	"gitlab.com/shaninalex/lumna/app/core/secure"
 )
 
-// EmailLogin — authenticate by email and password, issue a session.
 type EmailLogin struct {
-	Email    string
-	Password secure.Secret
+	Email        string
+	Password     secure.Secret
+	IP           string
+	UserAgent    string
+	CurrentToken secure.Secret
 }
 
-func (EmailLogin) Permission() (action string, scope int) { return "", 0 } // public
+func (EmailLogin) Permission() (action string, scope int) { return "", 0 }
 
 func ExecEmailLogin(ctx context.Context, a *core.App, c EmailLogin) (SessionView, error) {
 	return bus.Execute[EmailLogin, SessionView](ctx, a.Commands, c)
 }
 
-// RefreshSession — exchange a refresh token for a new pair, rotating the old one.
-type RefreshSession struct {
-	RefreshToken secure.Secret
-}
-
-func (RefreshSession) Permission() (action string, scope int) { return "", 0 } // the token IS the credential
-
-func ExecRefreshSession(ctx context.Context, a *core.App, c RefreshSession) (SessionView, error) {
-	return bus.Execute[RefreshSession, SessionView](ctx, a.Commands, c)
-}
-
-// Logout — revoke a single refresh token.
 type Logout struct {
-	RefreshToken secure.Secret
+	SessionToken secure.Secret
 }
 
 func (Logout) Permission() (action string, scope int) { return "", 0 }
 
 func ExecLogout(ctx context.Context, a *core.App, c Logout) (LogoutView, error) {
 	return bus.Execute[Logout, LogoutView](ctx, a.Commands, c)
+}
+
+type RotateSession struct {
+	IP          string
+	UserAgent   string
+	ElevateSudo bool
+}
+
+func (RotateSession) Permission() (action string, scope int) { return "", 0 }
+
+func ExecRotateSession(ctx context.Context, a *core.App, c RotateSession) (SessionView, error) {
+	return bus.Execute[RotateSession, SessionView](ctx, a.Commands, c)
+}
+
+type ElevateSession struct {
+	Password  secure.Secret
+	IP        string
+	UserAgent string
+}
+
+func (ElevateSession) Permission() (action string, scope int) { return "", 0 }
+
+func ExecElevateSession(ctx context.Context, a *core.App, c ElevateSession) (SessionView, error) {
+	return bus.Execute[ElevateSession, SessionView](ctx, a.Commands, c)
+}
+
+type RevokeSession struct {
+	SessionID int
+}
+
+func (RevokeSession) Permission() (action string, scope int) { return "", 0 }
+
+func ExecRevokeSession(ctx context.Context, a *core.App, c RevokeSession) (SessionItemView, error) {
+	return bus.Execute[RevokeSession, SessionItemView](ctx, a.Commands, c)
+}
+
+type RevokeOtherSessions struct{}
+
+func (RevokeOtherSessions) Permission() (action string, scope int) { return "", 0 }
+
+func ExecRevokeOtherSessions(ctx context.Context, a *core.App, c RevokeOtherSessions) (int, error) {
+	return bus.Execute[RevokeOtherSessions, int](ctx, a.Commands, c)
 }
 
 type InvitationSession struct {
@@ -51,28 +83,6 @@ type InvitationSession struct {
 
 func (InvitationSession) Permission() (action string, scope int) { return "", 0 }
 
-func ExecInvitationSession(ctx context.Context, a *core.App, cmd InvitationSession) (SessionView, error) {
-	return bus.Execute[InvitationSession, SessionView](ctx, a.Commands, cmd)
-}
-
-// RefreshTokenDelete — delete refresh token
-type RefreshTokenDelete struct {
-	TokenID int
-}
-
-func (RefreshTokenDelete) Permission() (action string, scope int) { return "", 0 }
-
-func ExecRefreshTokenDelete(ctx context.Context, a *core.App, c RefreshTokenDelete) (bool, error) {
-	return bus.Execute[RefreshTokenDelete, bool](ctx, a.Commands, c)
-}
-
-// RefreshTokenRevoke — revoke refresh token
-type RefreshTokenRevoke struct {
-	TokenID int
-}
-
-func (RefreshTokenRevoke) Permission() (action string, scope int) { return "", 0 }
-
-func ExecRefreshTokenRevoke(ctx context.Context, a *core.App, c RefreshTokenRevoke) (RefreshTokenView, error) {
-	return bus.Execute[RefreshTokenRevoke, RefreshTokenView](ctx, a.Commands, c)
+func ExecInvitationSession(ctx context.Context, a *core.App, cmd InvitationSession) (InvitationSessionView, error) {
+	return bus.Execute[InvitationSession, InvitationSessionView](ctx, a.Commands, cmd)
 }

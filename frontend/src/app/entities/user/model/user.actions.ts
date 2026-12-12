@@ -8,7 +8,7 @@ export const actionUser = createActionGroup({
         get: emptyProps(),
         clear: emptyProps(),
         set: props<{ user: UserModel }>(),
-        changePassword: props<{ password: string, passwordConfirm: string }>(),
+        changePassword: props<{ currentPassword: string; password: string; passwordConfirm: string }>(),
         changePasswordSuccess: emptyProps(),
         changePasswordFailed: props<{ errors: Error[] }>(),
 
@@ -16,7 +16,7 @@ export const actionUser = createActionGroup({
         updateSuccess: props<{ user: UserModel }>(),
         updateFailed: props<{ errors: Error[] }>(),
 
-        delete: emptyProps(),
+        delete: props<{ currentPassword?: string }>(),
         deleteSuccess: emptyProps(),
         deleteFailed: props<{ errors: Error[] }>(),
     },

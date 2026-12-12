@@ -15,30 +15,22 @@ import (
 )
 
 type Deps struct {
-	DB     *database.DB
-	Log    *slog.Logger
-	Clock  clock.Clock
-	Secret []byte
-
-	Mailer contract.Mailer // port, defined by other module
+	DB       *database.DB
+	Log      *slog.Logger
+	Clock    clock.Clock
+	EventBus *bus.EventBus
+	Mailer   contract.Mailer
 }
 
 type Module struct {
-	deps Deps
-
-	// bridges — what this module exposes to other modules
-	//reader        *infra.Reader
 	authenticator *infra.Authenticator
-	provisioner   *infra.Provisioner
 	profiler      *infra.Profiler
 
-	// commands
 	register       *handlers.Register
 	passwordChange *handlers.PasswordChange
 	accountChange  *handlers.AccountChange
 	accountDelete  *handlers.AccountDelete
 
-	// query
 	profileList       *handlers.ListProfiles
 	getProfile        *handlers.GetProfile
 	getProfileByEmail *handlers.GetProfileByEmail
@@ -50,16 +42,13 @@ func New(d Deps) *Module {
 	hasher := infra.NewHasher()
 
 	return &Module{
-		deps: d,
-
 		authenticator: infra.NewAuthenticator(identitiesRepo, credentialsRepo, hasher),
-		provisioner:   infra.NewProvisioner(identitiesRepo, d.Clock),
 		profiler:      infra.NewProfiler(identitiesRepo),
 
 		register:       handlers.NewRegister(identitiesRepo, credentialsRepo, hasher, d.Mailer, d.Clock),
-		passwordChange: handlers.NewPasswordChange(identitiesRepo, credentialsRepo, hasher),
+		passwordChange: handlers.NewPasswordChange(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.Clock),
 		accountChange:  handlers.NewAccountChange(identitiesRepo, d.Clock),
-		accountDelete:  handlers.NewAccountDelete(identitiesRepo),
+		accountDelete:  handlers.NewAccountDelete(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.Clock),
 
 		profileList:       handlers.NewListProfiles(identitiesRepo),
 		getProfile:        handlers.NewGetProfile(identitiesRepo),
@@ -69,17 +58,10 @@ func New(d Deps) *Module {
 
 func (m *Module) Name() string { return "identity" }
 
-// Authenticator — bridge. Password check without exposing the hash.
 func (m *Module) Authenticator() contract.Authenticator {
 	return m.authenticator
 }
 
-// Provisioner — bridge. Create-if-missing, inside the caller's transaction.
-func (m *Module) Provisioner() contract.Provisioner {
-	return m.provisioner
-}
-
-// Profiler — bridge. Used in other modules to ask profile information
 func (m *Module) Profiler() contract.Profiler {
 	return m.profiler
 }

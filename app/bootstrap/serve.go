@@ -19,12 +19,18 @@ import (
 	"gitlab.com/shaninalex/lumna/app/adapters/ws"
 	"gitlab.com/shaninalex/lumna/app/core"
 	"gitlab.com/shaninalex/lumna/app/core/errs"
+	"gitlab.com/shaninalex/lumna/app/platform/config"
 )
 
-// appRef resolves the application after PersistentPreRunE has built it.
-// serve is composition, not an adapter, so it is allowed to see the whole App
-// and hand module bridges to the adapters that need them.
 type appRef func() *Instance
+
+func allowedWSOrigins(cfg config.Interface) []string {
+	origins := append([]string(nil), cfg.StringSlice("serve.allowed_origins")...)
+	if u := cfg.String("serve.url"); u != "" {
+		origins = append(origins, u)
+	}
+	return origins
+}
 
 func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 	cmd := &cobra.Command{
@@ -36,8 +42,11 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 			ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
 			defer stop()
 
-			// workers
 			var workers sync.WaitGroup
+			workers.Go(func() {
+				app().Workers.SessionsCleaner.Run(ctx)
+			})
+
 			if on, _ := cmd.Flags().GetBool("email-queue"); on {
 				fmt.Println("Email queue started")
 				workers.Go(func() {
@@ -45,33 +54,24 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 				})
 			}
 
-			if on, _ := cmd.Flags().GetBool("refresh-tokens-cleaner"); on {
-				fmt.Println("Refresh tokens cleaner started")
-				workers.Go(func() {
-					app().Workers.RefreshTokensCleaner.Run(ctx)
-				})
-			}
-
-			// router and routes registration
 			log := app().Log
 			router := gin.New()
 			router.Use(
 				httpx.RequestIDMiddleware(),
 				httpx.LoggingMiddleware(log),
 				httpx.RecoveryMiddleware(log),
+				httpx.CrossOriginMiddleware(),
 			)
 
-			// CSRF: in front of every route, so the server-rendered forms
-			// (/setup, /invitation/password) are covered along with the API.
-			router.Use(httpx.CrossOriginMiddleware())
-
 			web.RegisterWebRoutes(cfg, resolve, app().Bridges.InvitationVerifier, app().Bridges.PasswordVerifier, router)
-			ws.RegisterWebsocketRoute(app().Realtime, app().Bridges.AccessVerifier, router)
-			api.RegisterApiRoutes(resolve, app().Bridges.AccessVerifier, api.Config{
+			ws.RegisterWebsocketRoute(app().Realtime, app().Bridges.SessionVerifier, ws.Config{
+				AllowedOrigins: allowedWSOrigins(cfg),
+				SecureCookies:  cfg.SecureCookies(),
+			}, router)
+			api.RegisterApiRoutes(resolve, app().Bridges.SessionVerifier, api.Config{
 				SecureCookies: cfg.SecureCookies(),
 			}, router, app().Bridges.PasswordVerifier)
 
-			// server
 			srv := &http.Server{
 				Addr:    fmt.Sprintf(":%d", cfg.Int("serve.port")),
 				Handler: router,
@@ -111,7 +111,6 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 	}
 
 	cmd.Flags().Bool("email-queue", false, "Send queued emails from this process.")
-	cmd.Flags().Bool("refresh-tokens-cleaner", false, "Remove expired refresh tokens.")
 
 	return cmd
 }

@@ -10,38 +10,47 @@ import (
 )
 
 type Logout struct {
-	tokens  domain.RefreshTokens
-	refresh domain.RefreshTokenRepo
-	clock   clock.Clock
+	tokens       domain.SessionTokens
+	repo         domain.SessionRepo
+	disconnector contract.SessionDisconnector
+	clock        clock.Clock
 }
 
-func NewLogout(t domain.RefreshTokens, r domain.RefreshTokenRepo, clk clock.Clock) *Logout {
-	return &Logout{tokens: t, refresh: r, clock: clk}
+func NewLogout(
+	tokens domain.SessionTokens,
+	repo domain.SessionRepo,
+	disconnector contract.SessionDisconnector,
+	clk clock.Clock,
+) *Logout {
+	return &Logout{tokens: tokens, repo: repo, disconnector: disconnector, clock: clk}
 }
 
-// Handle — implements contract.Logout
 func (u *Logout) Handle(ctx context.Context, cmd contract.Logout) (contract.LogoutView, error) {
-	presented := cmd.RefreshToken.Reveal()
-	if presented == "" {
+	presented := cmd.SessionToken.Reveal()
+	if !u.tokens.ValidFormat(presented) {
 		return contract.LogoutView{Revoked: false}, nil
 	}
 
-	stored, err := u.refresh.ByHash(ctx, u.tokens.Hash(presented))
+	stored, err := u.repo.ByTokenHash(ctx, u.tokens.Hash(presented))
 	if err != nil {
-		if errors.Is(err, domain.ErrTokenUnknown) {
+		if errors.Is(err, domain.ErrSessionInvalid) {
 			return contract.LogoutView{Revoked: false}, nil
 		}
 		return contract.LogoutView{}, err
 	}
 
-	if err = stored.Usable(u.clock.Now()); err != nil {
+	now := u.clock.Now()
+	if err = stored.Usable(now); err != nil {
 		return contract.LogoutView{Revoked: false}, nil
 	}
 
-	stored.Revoke()
-
-	if _, err = u.refresh.Save(ctx, stored); err != nil {
+	stored.Revoke(now, domain.RevokeReasonLogout)
+	if _, err = u.repo.Save(ctx, stored); err != nil {
 		return contract.LogoutView{}, err
+	}
+
+	if u.disconnector != nil {
+		u.disconnector.DisconnectSession(ctx, stored.ID)
 	}
 
 	return contract.LogoutView{Revoked: true}, nil

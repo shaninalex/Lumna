@@ -24,33 +24,43 @@ import (
 )
 
 const (
-	defaultAccessTTL  = 15 * time.Minute
-	defaultRefreshTTL = 30 * 24 * time.Hour
-	tokenIssuer       = "lumna"
+	defaultIdleTTL       = 14 * 24 * time.Hour
+	defaultAbsoluteTTL   = 30 * 24 * time.Hour
+	defaultSudoTTL       = 15 * time.Minute
+	defaultTouchInterval = time.Hour
+	tokenIssuer          = "lumna"
+	exampleSecretKey     = "a-string-secret-at-least-256-bits-long"
+	minProdSecretBytes   = 32
 )
 
-// Bridges are module-provided ports that an adapter needs directly, without
-// going through the bus. It's basically a "library call" without side effects
 type Bridges struct {
-	AccessVerifier     authc.Verifier[actor.Actor]
+	SessionVerifier    authc.Verifier[actor.Actor]
 	InvitationVerifier authc.Verifier[authc.InvitationClaims]
 	PasswordVerifier   authc.PasswordVerifier
 }
 
-// Workers are module-provided background processes. Each one blocks until its
-// context is cancelled. Bootstrap decides which of them run in this process.
 type Workers struct {
-	EmailDispatcher      notificationsc.EmailDispatcher
-	RefreshTokensCleaner authc.RefreshTokensCleaner
+	EmailDispatcher notificationsc.EmailDispatcher
+	SessionsCleaner authc.SessionsCleaner
 }
 
-type modulesDeps struct {
-	cfg *config.Config
-	db  *database.DB
-	log *slog.Logger
-	clk clock.Clock
-	e   *bus.EventBus
-	hub *realtime.Hub
+func validateConfig(cfg config.Interface) error {
+	secret := cfg.AuthSecret()
+	if len(secret) == 0 {
+		return errors.New("bootstrap: secret_key is empty")
+	}
+	if cfg.Env() == config.EnvironmentProd {
+		if len(secret) < minProdSecretBytes {
+			return errors.New("bootstrap: secret_key must be at least 32 bytes in prod")
+		}
+		if secret == exampleSecretKey {
+			return errors.New("bootstrap: example secret_key is not allowed in prod")
+		}
+		if !cfg.SecureCookies() {
+			return errors.New("bootstrap: serve.secure_cookies must be true in prod")
+		}
+	}
+	return nil
 }
 
 func buildModules(
@@ -61,30 +71,36 @@ func buildModules(
 	e *bus.EventBus,
 	hub *realtime.Hub,
 ) ([]core.Module, Bridges, Workers, error) {
-	secret := []byte(cfg.AuthSecret())
-	if len(secret) == 0 {
-		return nil, Bridges{}, Workers{}, errors.New("bootstrap: secret_key is empty, cannot sign tokens")
+	if err := validateConfig(cfg); err != nil {
+		return nil, Bridges{}, Workers{}, err
 	}
 
+	secret := []byte(cfg.AuthSecret())
+
 	identityModule := identity.New(identity.Deps{
-		DB:     db,
-		Log:    log,
-		Clock:  clk,
-		Secret: secret,
+		DB:       db,
+		Log:      log,
+		Clock:    clk,
+		EventBus: e,
 	})
 
-	authModule := auth.New(auth.Deps{
+	authModule, err := auth.New(auth.Deps{
 		DB:            db,
 		Log:           log,
 		Clock:         clk,
 		Secret:        secret,
-		AccessTTL:     minutesOr(cfg.Int("auth.access_ttl"), defaultAccessTTL),
-		RefreshTTL:    minutesOr(cfg.Int("auth.refresh_ttl"), defaultRefreshTTL),
+		IdleTTL:       minutesOr(cfg.Int("auth.idle_ttl"), defaultIdleTTL),
+		AbsoluteTTL:   minutesOr(cfg.Int("auth.absolute_ttl"), defaultAbsoluteTTL),
+		SudoTTL:       minutesOr(cfg.Int("auth.sudo_ttl"), defaultSudoTTL),
+		TouchInterval: defaultTouchInterval,
+		InvitationTTL: 15 * time.Minute,
 		Issuer:        tokenIssuer,
 		Identities:    identityModule.Authenticator(),
-		Provisioner:   identityModule.Provisioner(),
-		InvitationTTL: 15 * time.Minute,
+		Disconnector:  sessionDisconnector{hub: hub},
 	})
+	if err != nil {
+		return nil, Bridges{}, Workers{}, err
+	}
 
 	trackerModule := tracker.New(tracker.Deps{
 		DB:       db,
@@ -127,14 +143,14 @@ func buildModules(
 	}
 
 	bridges := Bridges{
-		AccessVerifier:     authModule.AccessVerifier(),
+		SessionVerifier:    authModule.SessionVerifier(),
 		InvitationVerifier: authModule.InvitationVerifier(),
 		PasswordVerifier:   authModule.PasswordVerifier(),
 	}
 
 	workers := Workers{
-		EmailDispatcher:      notificationsModule.EmailDispatcher(),
-		RefreshTokensCleaner: authModule.RefreshTokensCleaner(),
+		EmailDispatcher: notificationsModule.EmailDispatcher(),
+		SessionsCleaner: authModule.SessionsCleaner(),
 	}
 
 	return modules, bridges, workers, nil

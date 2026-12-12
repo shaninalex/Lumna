@@ -15,24 +15,18 @@ type Verifier[P, T any] struct {
 var _ contract.Verifier[int] = (*Verifier[struct{}, int])(nil)
 
 func NewVerifier[P, T any](c domain.TokenCodec[P], view func(P) T) *Verifier[P, T] {
-	return &Verifier[P, T]{
-		codec: c,
-		view:  view,
-	}
+	return &Verifier[P, T]{codec: c, view: view}
 }
 
 func (v *Verifier[P, T]) Verify(_ context.Context, token string) (T, error) {
 	var zero T
-
 	if token == "" {
-		return zero, domain.ErrBadAccessToken
+		return zero, domain.ErrBadInvitationToken
 	}
-
 	p, err := v.codec.Parse(token)
 	if err != nil {
-		return zero, domain.ErrBadAccessToken
+		return zero, domain.ErrBadInvitationToken
 	}
-
 	return v.view(p), nil
 }
 

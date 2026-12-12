@@ -8,39 +8,32 @@ import (
 )
 
 const (
-	CookieAccessToken  = "access_token"
-	CookieRefreshToken = "refresh_token"
-
-	// The refresh token is only ever presented to the auth endpoints, so the
-	// browser has no reason to attach it to every other request.
-	refreshCookiePath = "/api/v1/auth"
+	CookieSessionProd = "__Host-lumna_session"
+	CookieSessionDev  = "lumna_session"
 )
 
-const (
-	accessSameSite  = http.SameSiteLaxMode
-	refreshSameSite = http.SameSiteStrictMode
-)
-
-// CookieConfig carries the deployment-dependent half of cookie handling.
 type CookieConfig struct {
 	Secure bool
 }
 
-// SetSession writes the session cookies. HttpOnly throughout: no script ever
-// needs to read these, and not exposing them removes a whole class of XSS
-// token theft.
-func SetSession(c *gin.Context, cfg CookieConfig, accessToken string, accessTTL time.Duration, refreshToken string, refreshTTL time.Duration) {
-	c.SetSameSite(accessSameSite)
-	c.SetCookie(CookieAccessToken, accessToken, int(accessTTL.Seconds()), "/", "", cfg.Secure, true)
-	c.SetSameSite(refreshSameSite)
-	c.SetCookie(CookieRefreshToken, refreshToken, int(refreshTTL.Seconds()), refreshCookiePath, "", cfg.Secure, true)
+func SessionCookieName(cfg CookieConfig) string {
+	if cfg.Secure {
+		return CookieSessionProd
+	}
+	return CookieSessionDev
 }
 
-// ClearSession expires both cookies. Paths must match SetSession exactly,
-// otherwise the browser keeps the originals.
+func ReadSessionCookie(c *gin.Context, cfg CookieConfig) string {
+	token, _ := c.Cookie(SessionCookieName(cfg))
+	return token
+}
+
+func SetSession(c *gin.Context, cfg CookieConfig, token string, ttl time.Duration) {
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie(SessionCookieName(cfg), token, int(ttl.Seconds()), "/", "", cfg.Secure, true)
+}
+
 func ClearSession(c *gin.Context, cfg CookieConfig) {
-	c.SetSameSite(accessSameSite)
-	c.SetCookie(CookieAccessToken, "", -1, "/", "", cfg.Secure, true)
-	c.SetSameSite(refreshSameSite)
-	c.SetCookie(CookieRefreshToken, "", -1, refreshCookiePath, "", cfg.Secure, true)
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie(SessionCookieName(cfg), "", -1, "/", "", cfg.Secure, true)
 }

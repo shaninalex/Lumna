@@ -8,7 +8,7 @@ import { ColumnEffects } from "@entities/column";
 import { KanbanEffects } from "@widgets/kanban-widget"
 import { MemberEffects } from '@entities/member/model';
 import { InvitationEffects } from '@entities/invitation/model';
-import { RefreshTokenEffects } from '@entities/refresh_token';
+import { ActiveSessionEffects } from '@entities/session';
 
 export const mainEffects = [
     // effects
@@ -21,7 +21,7 @@ export const mainEffects = [
     ColumnEffects,
     MemberEffects,
     InvitationEffects,
-    RefreshTokenEffects,
+    ActiveSessionEffects,
 
     // widgets
     KanbanEffects,

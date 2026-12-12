@@ -79,8 +79,8 @@ func handleConfirmInvitation(app core.Resolve, cookieConfig httpx.CookieConfig) 
 		c.SetSameSite(http.SameSiteLaxMode)
 		c.SetCookie(
 			InvitationCookieAccessToken,
-			session.AccessToken,
-			int(session.AccessTokenDuration.Seconds()),
+			session.Token,
+			int(session.Duration.Seconds()),
 			"/invitation", "",
 			cookieConfig.Secure,
 			true,

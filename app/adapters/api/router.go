@@ -16,13 +16,10 @@ import (
 	authc "gitlab.com/shaninalex/lumna/app/modules/auth/contract"
 )
 
-// Config is the deployment-dependent part of the HTTP API, resolved in
-// bootstrap so no controller reaches for the config itself.
 type Config struct {
 	SecureCookies bool
 }
 
-// RegisterApiRoutes mounts the API.
 func RegisterApiRoutes(resolve core.Resolve, verifier authc.Verifier[actor.Actor], cfg Config, router *gin.Engine, pwdVerifier authc.PasswordVerifier) {
 	cookies := httpx.CookieConfig{Secure: cfg.SecureCookies}
 
@@ -30,12 +27,13 @@ func RegisterApiRoutes(resolve core.Resolve, verifier authc.Verifier[actor.Actor
 	auth.Register(resolve, cookies, public.Group("auth"))
 
 	private := router.Group("/api/v1")
-	private.Use(httpx.AuthMiddleware(verifier))
+	private.Use(httpx.AuthMiddleware(verifier, cookies))
+	auth.RegisterPrivate(resolve, cookies, private.Group("auth"))
 	user.Register(resolve, private.Group("user"), pwdVerifier, cookies)
 	workspace.Register(resolve, private.Group("workspaces"))
 	project.Register(resolve, private.Group("projects"))
 	board.Register(resolve, private.Group("boards"))
 	column.Register(resolve, private.Group("columns"))
 	task.Register(resolve, private.Group("tasks"))
-	session.Register(resolve, private.Group("sessions"))
+	session.Register(resolve, cookies, private.Group("sessions"))
 }
