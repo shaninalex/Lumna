@@ -24,7 +24,7 @@ type StageCreate struct {
 	ScopeID     int
 	Name        string
 	Description string
-	Category    string
+	Category    StageCategory
 	Position    float64
 	WIPLimit    int
 }

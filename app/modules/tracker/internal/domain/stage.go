@@ -1,16 +1,9 @@
 package domain
 
-import "time"
+import (
+	"time"
 
-// StageCategory helps classify stages for analytics, filters, or the UI (e.g., to determine when a task is "completed").
-type StageCategory string
-
-const (
-	StageCategoryBacklog    StageCategory = "backlog"
-	StageCategoryUnstarted  StageCategory = "unstarted"
-	StageCategoryInProgress StageCategory = "in_progress"
-	StageCategoryCompleted  StageCategory = "completed"
-	StageCategoryCanceled   StageCategory = "canceled"
+	"gitlab.com/shaninalex/lumna/app/modules/tracker/contract"
 )
 
 // Stage represents a specific step or phase in the work lifecycle within a Scope.
@@ -19,7 +12,7 @@ type Stage struct {
 	ScopeID     int
 	Name        string
 	Description string
-	Category    StageCategory
+	Category    contract.StageCategory
 
 	// Position - within the workflow. Using float64 solves the issue of mass updates.
 	Position float64

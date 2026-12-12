@@ -36,7 +36,7 @@ func newCreateStageCmd(app core.Resolve) *cobra.Command {
 				ScopeID:     scopeID,
 				Name:        name,
 				Description: description,
-				Category:    category,
+				Category:    contract.StageCategory(category),
 				Position:    position,
 				WIPLimit:    wipLimit,
 			}

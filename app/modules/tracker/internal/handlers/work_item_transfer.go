@@ -12,6 +12,7 @@ import (
 type WorkItemTransfer struct {
 	items  domain.WorkingItemRepo
 	stages domain.StageRepo
+	scopes domain.ScopeRepo
 	clock  clock.Clock
 	bus    *bus.EventBus
 }
@@ -19,12 +20,14 @@ type WorkItemTransfer struct {
 func NewWorkItemTransfer(
 	items domain.WorkingItemRepo,
 	stages domain.StageRepo,
+	scopes domain.ScopeRepo,
 	clock clock.Clock,
 	bus *bus.EventBus,
 ) *WorkItemTransfer {
 	return &WorkItemTransfer{
 		items:  items,
 		stages: stages,
+		scopes: scopes,
 		clock:  clock,
 		bus:    bus,
 	}
@@ -43,6 +46,14 @@ func (s *WorkItemTransfer) Handle(ctx context.Context, cmd contract.WorkItemTran
 	r, err := s.items.Get(ctx, cmd.WorkItemId)
 	if err != nil {
 		return contract.WorkItemView{}, err
+	}
+
+	scope, err := s.scopes.Get(ctx, cmd.ScopeId)
+	if err != nil {
+		return contract.WorkItemView{}, err
+	}
+	if scope.ProjectID != r.ProjectID {
+		return contract.WorkItemView{}, domain.ErrItemScopeProjectMismatch
 	}
 
 	r.ChangeStage(cmd.ScopeId, cmd.StageId, cmd.Rank, s.clock.Now())

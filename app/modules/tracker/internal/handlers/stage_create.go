@@ -21,11 +21,15 @@ func NewCreateStage(repo domain.StageRepo, clock clock.Clock) *StateCreate {
 }
 
 func (s *StateCreate) Handle(ctx context.Context, cmd contract.StageCreate) (contract.StageView, error) {
+	if !cmd.Category.IsValid() {
+		return contract.StageView{}, domain.ErrInvalidStageCategory
+	}
+
 	stage, err := s.repo.Create(ctx, domain.Stage{
 		ScopeID:     cmd.ScopeID,
 		Name:        cmd.Name,
 		Description: cmd.Description,
-		Category:    domain.StageCategory(cmd.Category),
+		Category:    cmd.Category,
 		Position:    cmd.Position,
 		WIPLimit:    cmd.WIPLimit,
 		CreatedAt:   s.clock.Now(),

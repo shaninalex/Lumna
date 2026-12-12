@@ -75,3 +75,20 @@ func (s *ScopeRepo) ListByProject(ctx context.Context, projectId int) ([]domain.
 	}
 	return scopes, nil
 }
+
+func (s *ScopeRepo) Get(ctx context.Context, scopeId int) (domain.Scope, error) {
+	record, err := gorm.G[scopeRecord](s.db.From(ctx)).
+		Preload("Stages", func(db gorm.PreloadBuilder) error {
+			db.Order("position ASC, id ASC")
+			return nil
+		}).
+		Where("id = ?", scopeId).
+		First(ctx)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return domain.Scope{}, domain.ErrScopeNotFound
+	}
+	if err != nil {
+		return domain.Scope{}, err
+	}
+	return scopeRecordToDomain(record), nil
+}

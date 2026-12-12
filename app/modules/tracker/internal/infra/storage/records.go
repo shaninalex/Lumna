@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"time"
 
+	"gitlab.com/shaninalex/lumna/app/modules/tracker/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
 )
 
@@ -31,7 +32,7 @@ func stageRecordToDomain(record stageRecord) domain.Stage {
 		ScopeID:     record.ScopeID,
 		Name:        record.Name,
 		Description: record.Description.String,
-		Category:    domain.StageCategory(record.Category),
+		Category:    contract.StageCategory(record.Category),
 		Position:    record.Position,
 		WIPLimit:    int(record.WipLimit.Int32),
 		CreatedAt:   record.CreatedAt,

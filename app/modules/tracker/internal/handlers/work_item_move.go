@@ -10,16 +10,18 @@ import (
 )
 
 type WorkItemMove struct {
-	repo  domain.WorkingItemRepo
-	clock clock.Clock
-	bus   *bus.EventBus
+	repo   domain.WorkingItemRepo
+	scopes domain.ScopeRepo
+	clock  clock.Clock
+	bus    *bus.EventBus
 }
 
-func NewWorkItemMove(repo domain.WorkingItemRepo, clock clock.Clock, bus *bus.EventBus) *WorkItemMove {
+func NewWorkItemMove(repo domain.WorkingItemRepo, clock clock.Clock, scopes domain.ScopeRepo, bus *bus.EventBus) *WorkItemMove {
 	return &WorkItemMove{
-		repo:  repo,
-		clock: clock,
-		bus:   bus,
+		repo:   repo,
+		scopes: scopes,
+		clock:  clock,
+		bus:    bus,
 	}
 }
 
@@ -27,6 +29,14 @@ func (s *WorkItemMove) Handle(ctx context.Context, cmd contract.WorkItemMove) (c
 	w, err := s.repo.Get(ctx, cmd.WorkItemId)
 	if err != nil {
 		return contract.WorkItemView{}, err
+	}
+
+	scope, err := s.scopes.Get(ctx, cmd.ScopeId)
+	if err != nil {
+		return contract.WorkItemView{}, err
+	}
+	if w.ScopeID != scope.ID {
+		return contract.WorkItemView{}, domain.ErrScopeItemMismatch
 	}
 
 	w.ChangeRank(cmd.Rank, s.clock.Now())

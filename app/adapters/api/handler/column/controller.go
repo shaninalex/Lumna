@@ -56,7 +56,7 @@ func handleCreate(resolve core.Resolve) gin.HandlerFunc {
 			ScopeID:     data.BoardId,
 			Name:        data.Title,
 			Description: "",
-			Category:    "backlog",
+			Category:    contract.StageCategoryBacklog,
 			Position:    data.Position,
 		})
 		if err != nil {

@@ -3,6 +3,7 @@ package domain
 import "context"
 
 type ScopeRepo interface {
+	Get(ctx context.Context, scopeId int) (Scope, error)
 	Create(ctx context.Context, scope Scope) (Scope, error)
 	Update(ctx context.Context, scope Scope) error
 	ListByProject(ctx context.Context, projectId int) ([]Scope, error)
