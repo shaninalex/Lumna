@@ -29,7 +29,11 @@ func RegisterSPA(cfg config.Interface, router *gin.Engine) {
 		}
 	}
 
-	router.NoRoute(newSPA(build, devServer).handle)
+	router.NoRoute(SPAHandler(build, devServer))
+}
+
+func SPAHandler(build fs.FS, devServer string) gin.HandlerFunc {
+	return newSPA(build, devServer).handle
 }
 
 type spa struct {
