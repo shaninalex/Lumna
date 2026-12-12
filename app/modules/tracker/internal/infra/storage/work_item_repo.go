@@ -6,23 +6,20 @@ import (
 	"errors"
 
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
-	"gitlab.com/shaninalex/lumna/app/platform/clock"
 	"gitlab.com/shaninalex/lumna/app/platform/database"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
 type WorkingItemRepo struct {
-	db    *database.DB
-	clock clock.Clock
+	db *database.DB
 }
 
 var _ domain.WorkingItemRepo = (*WorkingItemRepo)(nil)
 
-func NewWorkingItemRepo(db *database.DB, clock clock.Clock) *WorkingItemRepo {
+func NewWorkingItemRepo(db *database.DB) *WorkingItemRepo {
 	return &WorkingItemRepo{
-		db:    db,
-		clock: clock,
+		db: db,
 	}
 }
 
@@ -46,7 +43,6 @@ func workItemToRecord(wi domain.WorkItem) workItemRecord {
 func (s *WorkingItemRepo) Create(ctx context.Context, wi domain.WorkItem) (domain.WorkItem, error) {
 	record := workItemToRecord(wi)
 	record.ID = 0
-	record.CreatedAt = s.clock.Now()
 	if err := gorm.G[workItemRecord](s.db.From(ctx)).Create(ctx, &record); err != nil {
 		return domain.WorkItem{}, err
 	}

@@ -59,6 +59,7 @@ func (s *WorkItemCreate) Handle(ctx context.Context, cmd contract.WorkItemCreate
 		StageID:     cmd.StageId,
 		ScopeID:     cmd.ScopeId,
 		DueTo:       cmd.DueTo,
+		CreatedAt:   s.clock.Now(),
 	})
 	if err != nil {
 		return contract.WorkItemView{}, err
