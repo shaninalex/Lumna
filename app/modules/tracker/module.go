@@ -25,13 +25,13 @@ type Module struct {
 	deps Deps
 
 	// commands
-	createScope        *handlers.ScopeCreate
-	createStage        *handlers.StateCreate
-	stageMove          *handlers.StageMove
-	stageDelete        *handlers.StageDelete
-	createWorkItem     *handlers.WorkItemCreate
-	workItemMove       *handlers.WorkItemMove
-	workItemTransfer   *handlers.WorkItemTransfer
+	createScope      *handlers.ScopeCreate
+	createStage      *handlers.StateCreate
+	stageMove        *handlers.StageMove
+	stageDelete      *handlers.StageDelete
+	createWorkItem   *handlers.WorkItemCreate
+	workItemMove     *handlers.WorkItemMove
+	workItemTransfer *handlers.WorkItemTransfer
 	workItemUpdate   *handlers.WorkItemUpdate
 	workItemAssign   *handlers.WorkItemAssign
 	workItemUnassign *handlers.WorkItemUnassign
@@ -51,16 +51,16 @@ func New(d Deps) *Module {
 	return &Module{
 		deps: d,
 
-		createScope:        handlers.NewCreateScope(scopeRepo, d.Clock),
-		createStage:        handlers.NewCreateStage(stageRepo, d.Clock),
-		stageDelete:        handlers.NewStageDelete(workItemRepo, stageRepo),
-		scopeList:          handlers.NewScopeList(scopeRepo, stageRepo, workItemRepo),
-		stageList:          handlers.NewStageList(stageRepo),
-		stageMove:          handlers.NewStageMove(stageRepo, d.Clock, d.EventBus),
-		createWorkItem:     handlers.NewWorkItemCreate(workItemRepo, stageRepo, scopeRepo, d.Clock, d.EventBus),
-		workItemList:       handlers.NewWorkItemList(workItemRepo, d.Clock),
-		workItemMove:       handlers.NewWorkItemMove(workItemRepo, d.Clock, scopeRepo, d.EventBus),
-		workItemTransfer:   handlers.NewWorkItemTransfer(workItemRepo, stageRepo, scopeRepo, d.Clock, d.EventBus),
+		createScope:      handlers.NewCreateScope(scopeRepo, d.Clock),
+		createStage:      handlers.NewCreateStage(stageRepo, d.Clock),
+		stageDelete:      handlers.NewStageDelete(workItemRepo, stageRepo),
+		scopeList:        handlers.NewScopeList(scopeRepo, stageRepo, workItemRepo),
+		stageList:        handlers.NewStageList(stageRepo),
+		stageMove:        handlers.NewStageMove(stageRepo, d.Clock, d.EventBus),
+		createWorkItem:   handlers.NewWorkItemCreate(workItemRepo, stageRepo, scopeRepo, d.Clock, d.EventBus),
+		workItemList:     handlers.NewWorkItemList(workItemRepo, d.Clock),
+		workItemMove:     handlers.NewWorkItemMove(workItemRepo, d.Clock, scopeRepo, d.EventBus),
+		workItemTransfer: handlers.NewWorkItemTransfer(workItemRepo, stageRepo, scopeRepo, d.Clock, d.EventBus),
 		workItemUpdate:   handlers.NewWorkItemUpdate(workItemRepo, d.Clock, d.EventBus),
 		workItemAssign:   handlers.NewWorkItemAssign(workItemRepo, d.Profiler, d.EventBus),
 		workItemUnassign: handlers.NewWorkItemUnassign(workItemRepo, d.Profiler, d.EventBus),

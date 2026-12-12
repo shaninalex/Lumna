@@ -8,24 +8,20 @@ import (
 )
 
 type boardDTO struct {
-	Id         int       `json:"id"`
-	Title      string    `json:"title"`
-	ProjectId  int       `json:"project_id"`
-	StageCount int       `json:"stage_count"`
-	IssueCount int       `json:"issue_count"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at,omitzero"`
+	Id        int       `json:"id"`
+	Title     string    `json:"title"`
+	ProjectId int       `json:"project_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at,omitzero"`
 }
 
 func toBoardDTO(scope contract.ScopeView) boardDTO {
 	return boardDTO{
-		Id:         scope.Id,
-		Title:      scope.Name,
-		ProjectId:  scope.ProjectId,
-		StageCount: scope.StageCount,
-		IssueCount: scope.IssueCount,
-		CreatedAt:  scope.CreatedAt,
-		UpdatedAt:  scope.UpdatedAt,
+		Id:        scope.Id,
+		Title:     scope.Name,
+		ProjectId: scope.ProjectId,
+		CreatedAt: scope.CreatedAt,
+		UpdatedAt: scope.UpdatedAt,
 	}
 }
 
