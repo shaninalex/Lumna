@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type Project struct {
 	ID          int
@@ -19,4 +22,14 @@ func NewProject(title string, workspaceId, ownerId int, now time.Time) Project {
 		OwnerId:     ownerId,
 		CreatedAt:   now,
 	}
+}
+
+func (p *Project) Rename(title string, now time.Time) error {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return ErrEmptyProjectTitle
+	}
+	p.Title = title
+	p.UpdatedAt = now
+	return nil
 }

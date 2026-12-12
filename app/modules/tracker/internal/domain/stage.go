@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"time"
 
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/contract"
@@ -22,6 +23,49 @@ type Stage struct {
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+func NewStage(
+	scopeID int,
+	name string,
+	description string,
+	category contract.StageCategory,
+	position string,
+	wipLimit int,
+	now time.Time,
+) (Stage, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return Stage{}, ErrEmptyName
+	}
+	if !category.IsValid() {
+		return Stage{}, ErrInvalidStageCategory
+	}
+	if position == "" {
+		position = DefaultRank
+	} else if err := ValidateRank(position); err != nil {
+		return Stage{}, err
+	}
+	if wipLimit < 0 {
+		return Stage{}, ErrInvalidWIPLimit
+	}
+
+	return Stage{
+		ScopeID:     scopeID,
+		Name:        name,
+		Description: description,
+		Category:    category,
+		Position:    position,
+		WIPLimit:    wipLimit,
+		CreatedAt:   now,
+	}, nil
+}
+
+func (s *Stage) MoveInScope(scopeID int, position string, timestamp time.Time) error {
+	if s.ScopeID != scopeID {
+		return ErrStageScopeMismatch
+	}
+	return s.UpdatePosition(position, timestamp)
 }
 
 func (s *Stage) UpdatePosition(position string, timestamp time.Time) error {

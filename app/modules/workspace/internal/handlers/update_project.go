@@ -23,8 +23,9 @@ func (s *UpdateProject) Handle(ctx context.Context, cmd contract.UpdateProject) 
 		return contract.ProjectView{}, err
 	}
 
-	project.Title = cmd.Title
-	project.UpdatedAt = s.clk.Now()
+	if err := project.Rename(cmd.Title, s.clk.Now()); err != nil {
+		return contract.ProjectView{}, err
+	}
 
 	newProject, err := s.repo.Update(ctx, project)
 	if err != nil {

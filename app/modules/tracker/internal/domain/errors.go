@@ -12,4 +12,7 @@ var (
 	ErrScopeItemMismatch        = errs.Define(errs.KindValidation, "SCOPE_ITEM_MISMATCH", "item scope is not equal to provided scope")
 	ErrInvalidStageCategory     = errs.Define(errs.KindValidation, "INVALID_STAGE_CATEGORY", "invalid stage category")
 	ErrInvalidRank              = errs.Define(errs.KindValidation, "INVALID_RANK", "invalid rank value")
+	ErrEmptyTitle               = errs.Define(errs.KindValidation, "WORK_ITEM_TITLE_EMPTY", "title must not be empty")
+	ErrEmptyName                = errs.Define(errs.KindValidation, "TRACKER_NAME_EMPTY", "name must not be empty")
+	ErrInvalidWIPLimit          = errs.Define(errs.KindValidation, "STAGE_WIP_LIMIT_INVALID", "wip limit must be non-negative")
 )

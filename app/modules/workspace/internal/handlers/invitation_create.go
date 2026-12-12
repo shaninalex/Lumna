@@ -26,26 +26,34 @@ func NewCreateInvitation(repo domain.InvitationRepo, hasher domain.TokenHasher, 
 }
 
 func (s *CreateInvitation) Handle(ctx context.Context, cmd contract.CreateInvitation) (contract.InvitationView, error) {
-	// The role travels through the invitation link and the auth module's
-	// invitation session untouched; this is where it is checked.
-	if err := domain.ValidateRole(cmd.Invitation.Role); err != nil {
-		return contract.InvitationView{}, err
-	}
-
 	publicToken, hash, err := s.hasher.CreateToken()
 	if err != nil {
 		return contract.InvitationView{}, err
 	}
-	invitations, err := s.repo.ListByWorkspaceId(ctx, cmd.Invitation.WorkspaceID)
+
+	domainInvitation, err := domain.NewInvitation(
+		cmd.Invitation.WorkspaceID,
+		cmd.Invitation.Email,
+		cmd.Invitation.Role,
+		hash,
+		cmd.Invitation.InvitedBy,
+		s.clk.Now(),
+		24*time.Hour,
+	)
+	if err != nil {
+		return contract.InvitationView{}, err
+	}
+
+	invitations, err := s.repo.ListByWorkspaceId(ctx, domainInvitation.WorkspaceID)
 	if err != nil {
 		return contract.InvitationView{}, err
 	}
 
 	for _, inv := range invitations {
-		if inv.Email == cmd.Invitation.Email {
-			if !inv.AcceptedAt.IsZero() {
+		if inv.Email == domainInvitation.Email {
+			if inv.IsAccepted() {
 				return contract.InvitationView{}, domain.InvitationAlreadyAcceptedError
-			} else if !inv.RevokedAt.IsZero() {
+			} else if inv.IsRevoked() {
 				return contract.InvitationView{}, domain.InvitationAlreadyRevokedError
 			}
 
@@ -53,18 +61,14 @@ func (s *CreateInvitation) Handle(ctx context.Context, cmd contract.CreateInvita
 		}
 	}
 
-	domainInvitation := toInvitationDomain(cmd.Invitation)
-	domainInvitation.TokenHash = hash
-	domainInvitation.ExpiresAt = s.clk.Now().Add(24 * time.Hour)
-
 	inv, err := s.repo.Create(ctx, domainInvitation)
 	if err != nil {
 		return contract.InvitationView{}, err
 	}
 
 	invitationEvent := contract.InvitationCreated{
-		Receiver:           mail.Address{Address: cmd.Invitation.Email},
-		Role:               cmd.Invitation.Role,
+		Receiver:           mail.Address{Address: domainInvitation.Email},
+		Role:               domainInvitation.Role,
 		InvitationLinkHash: publicToken,
 	}
 	if a, ok := actor.From(ctx); ok {

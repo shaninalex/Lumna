@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Scope is a working context or space, groups together related stages and tasks.
 type Scope struct {
@@ -10,4 +13,17 @@ type Scope struct {
 	Description string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+func NewScope(projectID int, name, description string, now time.Time) (Scope, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return Scope{}, ErrEmptyName
+	}
+	return Scope{
+		ProjectID:   projectID,
+		Name:        name,
+		Description: description,
+		CreatedAt:   now,
+	}, nil
 }

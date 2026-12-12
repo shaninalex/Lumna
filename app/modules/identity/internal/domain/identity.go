@@ -1,7 +1,10 @@
 package domain
 
 import (
+	"strings"
 	"time"
+
+	"gitlab.com/shaninalex/lumna/app/core/email"
 )
 
 type Identity struct {
@@ -26,4 +29,19 @@ func NewIdentity(email, fullName string, now time.Time) Identity {
 		Active:   true,
 		Created:  now,
 	}
+}
+
+func (i *Identity) UpdateProfile(rawEmail, fullName string, now time.Time) error {
+	addr, err := email.New(rawEmail)
+	if err != nil {
+		return ErrInvalidEmail.Wrap(err)
+	}
+	fullName = strings.TrimSpace(fullName)
+	if fullName == "" {
+		return ErrEmptyName
+	}
+	i.Email = addr.String()
+	i.FullName = fullName
+	i.Updated = now
+	return nil
 }

@@ -2,6 +2,8 @@ package domain
 
 import (
 	"time"
+
+	"gitlab.com/shaninalex/lumna/app/core/email"
 )
 
 type Invitation struct {
@@ -15,6 +17,34 @@ type Invitation struct {
 	AcceptedAt  time.Time
 	RevokedAt   time.Time
 	CreatedAt   time.Time
+}
+
+func NewInvitation(
+	workspaceID int,
+	rawEmail string,
+	role string,
+	tokenHash string,
+	invitedBy int,
+	now time.Time,
+	ttl time.Duration,
+) (Invitation, error) {
+	if err := ValidateRole(role); err != nil {
+		return Invitation{}, err
+	}
+	addr, err := email.New(rawEmail)
+	if err != nil {
+		return Invitation{}, err
+	}
+
+	return Invitation{
+		WorkspaceID: workspaceID,
+		Email:       addr.String(),
+		Role:        role,
+		TokenHash:   tokenHash,
+		InvitedBy:   invitedBy,
+		ExpiresAt:   now.Add(ttl),
+		CreatedAt:   now,
+	}, nil
 }
 
 func (s *Invitation) Revoke(t time.Time) error {

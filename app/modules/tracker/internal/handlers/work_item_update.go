@@ -29,9 +29,9 @@ func (s *WorkItemUpdate) Handle(ctx context.Context, cmd contract.WorkItemUpdate
 		return contract.WorkItemView{}, err
 	}
 
-	r.Title = cmd.Title
-	r.Description = cmd.Description
-	r.UpdatedAt = s.clock.Now()
+	if err := r.UpdateContent(cmd.Title, cmd.Description, s.clock.Now()); err != nil {
+		return contract.WorkItemView{}, err
+	}
 
 	if err := s.items.Update(ctx, r); err != nil {
 		return contract.WorkItemView{}, err

@@ -39,10 +39,6 @@ func (s *WorkItemTransfer) Handle(ctx context.Context, cmd contract.WorkItemTran
 		return contract.WorkItemView{}, err
 	}
 
-	if stage.ScopeID != cmd.ScopeId {
-		return contract.WorkItemView{}, domain.ErrStageScopeMismatch
-	}
-
 	r, err := s.items.Get(ctx, cmd.WorkItemId)
 	if err != nil {
 		return contract.WorkItemView{}, err
@@ -52,11 +48,8 @@ func (s *WorkItemTransfer) Handle(ctx context.Context, cmd contract.WorkItemTran
 	if err != nil {
 		return contract.WorkItemView{}, err
 	}
-	if scope.ProjectID != r.ProjectID {
-		return contract.WorkItemView{}, domain.ErrItemScopeProjectMismatch
-	}
 
-	if err := r.ChangeStage(cmd.ScopeId, cmd.StageId, cmd.Rank, s.clock.Now()); err != nil {
+	if err := r.TransferTo(scope, stage, cmd.Rank, s.clock.Now()); err != nil {
 		return contract.WorkItemView{}, err
 	}
 

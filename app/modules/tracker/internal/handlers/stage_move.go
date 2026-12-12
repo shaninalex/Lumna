@@ -29,11 +29,7 @@ func (s *StageMove) Handle(ctx context.Context, cmd contract.StageMove) (contrac
 		return contract.StageView{}, err
 	}
 
-	if stage.ScopeID != cmd.ScopeId {
-		return contract.StageView{}, domain.ErrStageScopeMismatch
-	}
-
-	if err := stage.UpdatePosition(cmd.Position, s.clock.Now()); err != nil {
+	if err := stage.MoveInScope(cmd.ScopeId, cmd.Position, s.clock.Now()); err != nil {
 		return contract.StageView{}, err
 	}
 	if err := s.repo.Update(ctx, stage); err != nil {

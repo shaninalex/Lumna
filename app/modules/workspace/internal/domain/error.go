@@ -12,4 +12,5 @@ var (
 	ErrUnknownRole                   = errs.Define(errs.KindValidation, "ROLE_UNKNOWN", "unknown workspace role")
 	ErrMemberNotFound                = errs.Define(errs.KindNotFound, "MEMBER_NOT_FOUND", "member not found")
 	ErrProjectNotFound               = errs.Define(errs.KindNotFound, "PROJECT_NOT_FOUND", "project not found")
+	ErrEmptyProjectTitle             = errs.Define(errs.KindValidation, "PROJECT_TITLE_EMPTY", "project title must not be empty")
 )

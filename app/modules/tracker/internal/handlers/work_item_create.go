@@ -38,36 +38,27 @@ func (s *WorkItemCreate) Handle(ctx context.Context, cmd contract.WorkItemCreate
 	if err != nil {
 		return contract.WorkItemView{}, err
 	}
-	if scope.ProjectID != cmd.ProjectId {
-		return contract.WorkItemView{}, domain.ErrScopeProjectMismatch
-	}
 
 	stage, err := s.stageRepo.Get(ctx, cmd.StageId)
 	if err != nil {
 		return contract.WorkItemView{}, err
 	}
-	if stage.ScopeID != cmd.ScopeId {
-		return contract.WorkItemView{}, domain.ErrStageScopeMismatch
-	}
 
-	rank := cmd.Position
-	if rank == "" {
-		rank = domain.DefaultRank
-	} else if err := domain.ValidateRank(rank); err != nil {
+	item, err := domain.NewWorkItem(
+		cmd.ProjectId,
+		scope,
+		stage,
+		cmd.Title,
+		cmd.Description,
+		cmd.Position,
+		cmd.DueTo,
+		s.clock.Now(),
+	)
+	if err != nil {
 		return contract.WorkItemView{}, err
 	}
 
-	w, err := s.repo.Create(ctx, domain.WorkItem{
-		Title:       cmd.Title,
-		Type:        domain.WorkItemTypeTask,
-		Description: cmd.Description,
-		ProjectID:   cmd.ProjectId,
-		Rank:        rank,
-		StageID:     cmd.StageId,
-		ScopeID:     cmd.ScopeId,
-		DueTo:       cmd.DueTo,
-		CreatedAt:   s.clock.Now(),
-	})
+	w, err := s.repo.Create(ctx, item)
 	if err != nil {
 		return contract.WorkItemView{}, err
 	}

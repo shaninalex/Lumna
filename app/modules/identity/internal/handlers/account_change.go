@@ -30,9 +30,9 @@ func (s *AccountChange) Handle(ctx context.Context, cmd contract.AccountChange) 
 		return contract.ProfileView{}, contract.ErrInvalidCredentials
 	}
 
-	identity.Email = cmd.Email
-	identity.FullName = cmd.FullName
-	identity.Updated = s.clk.Now()
+	if err := identity.UpdateProfile(cmd.Email, cmd.FullName, s.clk.Now()); err != nil {
+		return contract.ProfileView{}, err
+	}
 
 	if err = s.identityRepo.Update(ctx, identity); err != nil {
 		return contract.ProfileView{}, err

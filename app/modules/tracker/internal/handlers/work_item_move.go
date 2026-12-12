@@ -35,11 +35,7 @@ func (s *WorkItemMove) Handle(ctx context.Context, cmd contract.WorkItemMove) (c
 	if err != nil {
 		return contract.WorkItemView{}, err
 	}
-	if w.ScopeID != scope.ID {
-		return contract.WorkItemView{}, domain.ErrScopeItemMismatch
-	}
-
-	if err := w.ChangeRank(cmd.Rank, s.clock.Now()); err != nil {
+	if err := w.MoveInScope(scope, cmd.Rank, s.clock.Now()); err != nil {
 		return contract.WorkItemView{}, err
 	}
 
