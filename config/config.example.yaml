@@ -3,7 +3,11 @@ env: dev
 serve:
   port: 8000
   setup: true
+  # serve the Angular app on this port; with env=dev the page loads its
+  # bundle from the Angular dev server when it runs, else the embedded build
   embed_spa: true
+  # Angular dev server, used only with env=dev (default http://localhost:4200)
+  # frontend_dev_server: http://localhost:4200
   # false only for plain-http local development
   secure_cookies: false
   url: http://localhost:8080

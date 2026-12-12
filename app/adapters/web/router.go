@@ -26,7 +26,7 @@ func RegisterWebRoutes(
 	}
 
 	if cfg.EmbedSPA() {
-		RegisterSPA(router)
+		RegisterSPA(cfg, router)
 	}
 
 	assetsFS := lumna.StaticFS("resources/assets")
