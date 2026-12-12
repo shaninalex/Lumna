@@ -39,7 +39,7 @@ func (s *sender) Send(ctx context.Context, subject, html, txt string, receivers 
 
 	emailServerAddr := fmt.Sprintf("%s:%v", smtpHost, smtpPort)
 	if err := m.Send(emailServerAddr, smtp.PlainAuth("", smtpUser, smtpPass.Reveal(), smtpHost)); err != nil {
-		return fmt.Errorf("send email: subject=%q, to=%v: %w", subject, receivers, err)
+		return fmt.Errorf("send email: subject=%q: %w", subject, err)
 	}
 	return nil
 }

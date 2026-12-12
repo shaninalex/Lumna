@@ -3,10 +3,11 @@ package infra
 import (
 	"context"
 	"fmt"
-	"gitlab.com/shaninalex/lumna/app/core/errs"
 	"log/slog"
 	"runtime/debug"
 	"time"
+
+	"gitlab.com/shaninalex/lumna/app/core/errs"
 
 	"gitlab.com/shaninalex/lumna/app/modules/notifications/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/notifications/internal/domain"
@@ -112,5 +113,5 @@ func (s *EmailDispatcher) processEntry(ctx context.Context, entry domain.Email) 
 	if err := s.repo.Update(ctx, entry); err != nil {
 		s.log.ErrorContext(ctx, "[EmailDispatcher]: unable to save email status", "email_id", entry.ID, errs.Attr(err))
 	}
-	s.log.Info(fmt.Sprintf("[EmailDispatcher]: sent. Type=%s receivers=%v", entry.Type, entry.Receivers))
+	s.log.Info(fmt.Sprintf("[EmailDispatcher]: sent. Type=%s", entry.Type))
 }

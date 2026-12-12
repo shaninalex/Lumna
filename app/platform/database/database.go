@@ -4,6 +4,7 @@ import (
 	"gitlab.com/shaninalex/lumna/app/platform/config"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 type DB struct {
@@ -34,5 +35,8 @@ func New(cfg config.Interface) *DB {
 }
 
 func connectionOptions(conf config.Interface) *gorm.Config {
+	if conf.Env() != config.EnvironmentDev {
+		return &gorm.Config{Logger: logger.Discard}
+	}
 	return &gorm.Config{}
 }
