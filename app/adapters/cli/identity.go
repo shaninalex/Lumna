@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -39,7 +40,7 @@ func newCreateIdentityCmd(app core.Resolve) *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := actor.With(cmd.Context(), actor.System())
 			profile, err := contract.ExecRegister(ctx, app(), contract.Register{
-				Email:    email,
+				Email:    strings.ToLower(email),
 				FullName: fullName,
 				Password: secure.Secret(password),
 			})

@@ -2,7 +2,6 @@ package contract
 
 import (
 	"context"
-	"net/mail"
 
 	"gitlab.com/shaninalex/lumna/app/core"
 	"gitlab.com/shaninalex/lumna/app/core/bus"
@@ -35,7 +34,7 @@ func ExecPasswordChange(ctx context.Context, a *core.App, cmd PasswordChange) (b
 
 type AccountChange struct {
 	IdentityID int
-	Email      mail.Address
+	Email      string
 	FullName   string
 }
 

@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
 	"gitlab.com/shaninalex/lumna/app/core"
@@ -26,7 +28,7 @@ func HandleLogin(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFu
 		}
 
 		session, err := contract.ExecEmailLogin(c.Request.Context(), resolve(), contract.EmailLogin{
-			Email:        data.Email,
+			Email:        strings.ToLower(data.Email),
 			Password:     secure.Secret(data.Password),
 			IP:           c.ClientIP(),
 			UserAgent:    c.Request.UserAgent(),

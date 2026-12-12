@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/mail"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"gitlab.com/shaninalex/lumna/app/adapters/httpx"
@@ -114,14 +115,16 @@ func handleUpdateMe(resolve core.Resolve) gin.HandlerFunc {
 			return
 		}
 
-		address, err := mail.ParseAddress(data.Email)
+		data.Email = strings.ToLower(data.Email)
+
+		_, err = mail.ParseAddress(data.Email)
 		if err != nil {
 			httpx.Fail(c, httpx.Invalid(err))
 			return
 		}
 		identity, err := contract.ExecAccountChange(c.Request.Context(), resolve(), contract.AccountChange{
 			IdentityID: a.IdentityID,
-			Email:      *address,
+			Email:      data.Email,
 			FullName:   data.FullName,
 		})
 		if err != nil {

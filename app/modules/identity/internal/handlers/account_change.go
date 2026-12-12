@@ -30,7 +30,7 @@ func (s *AccountChange) Handle(ctx context.Context, cmd contract.AccountChange) 
 		return contract.ProfileView{}, contract.ErrInvalidCredentials
 	}
 
-	identity.Email = cmd.Email.Address
+	identity.Email = cmd.Email
 	identity.FullName = cmd.FullName
 	identity.Updated = s.clk.Now()
 
