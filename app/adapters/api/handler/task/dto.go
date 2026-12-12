@@ -18,7 +18,7 @@ type taskDTO struct {
 	ProjectId int       `json:"project_id"`
 	BoardId   int       `json:"board_id,omitempty"`
 	ColumnId  int       `json:"column_id,omitempty"`
-	Position  float64   `json:"position"`
+	Position  string    `json:"position"`
 	OwnerId   int       `json:"owner_id"`
 	Assignees []int     `json:"assignees"`
 	DueTo     time.Time `json:"due_to,omitzero"`
@@ -27,9 +27,9 @@ type taskDTO struct {
 }
 
 type BoardTaskDto struct {
-	BoardId  int     `json:"board_id"`
-	ColumnId int     `json:"column_id"`
-	Position float64 `json:"position"`
+	BoardId  int    `json:"board_id"`
+	ColumnId int    `json:"column_id"`
+	Position string `json:"position"`
 }
 
 func toTaskDTO(w contract.WorkItemView) taskDTO {
@@ -57,7 +57,7 @@ type taskCreateDTO struct {
 	Title     string    `json:"title"`
 	Body      string    `json:"body"`
 	ProjectId int       `json:"project_id"`
-	Position  float64   `json:"position"`
+	Position  string    `json:"position"`
 	ColumnId  int       `json:"column_id"`
 	BoardId   int       `json:"board_id"`
 	DueTo     time.Time `json:"due_to,omitzero"`
@@ -74,7 +74,7 @@ type columnDTO struct {
 	Title     string     `json:"title"`
 	Meta      columnMeta `json:"meta"`
 	BoardId   int        `json:"board_id"`
-	Position  float64    `json:"position"`
+	Position  string     `json:"position"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at,omitzero"`
 }
@@ -114,22 +114,22 @@ var (
 )
 
 type boardActionMoveTaskDTO struct {
-	BoardId  int     `json:"board_id"`
-	TaskId   int     `json:"task_id"`
-	Position float64 `json:"position"`
+	BoardId  int    `json:"board_id"`
+	TaskId   int    `json:"task_id"`
+	Position string `json:"position"`
 }
 
 type boardActionMoveColumnDTO struct {
-	BoardId  int     `json:"board_id"`
-	ColumnId int     `json:"column_id"`
-	Position float64 `json:"position"`
+	BoardId  int    `json:"board_id"`
+	ColumnId int    `json:"column_id"`
+	Position string `json:"position"`
 }
 
 type boardActionTransferTaskDTO struct {
-	TaskId   int     `json:"task_id"`
-	BoardId  int     `json:"board_id"`
-	ColumnId int     `json:"column_id"`
-	Position float64 `json:"position"`
+	TaskId   int    `json:"task_id"`
+	BoardId  int    `json:"board_id"`
+	ColumnId int    `json:"column_id"`
+	Position string `json:"position"`
 }
 
 type boardActionPayload struct {

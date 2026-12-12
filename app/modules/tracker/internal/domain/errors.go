@@ -11,4 +11,5 @@ var (
 	ErrItemScopeProjectMismatch = errs.Define(errs.KindValidation, "ITEM_SCOPE_MISMATCH", "scope does not belong to item's project")
 	ErrScopeItemMismatch        = errs.Define(errs.KindValidation, "SCOPE_ITEM_MISMATCH", "item scope is not equal to provided scope")
 	ErrInvalidStageCategory     = errs.Define(errs.KindValidation, "INVALID_STAGE_CATEGORY", "invalid stage category")
+	ErrInvalidRank              = errs.Define(errs.KindValidation, "INVALID_RANK", "invalid rank value")
 )

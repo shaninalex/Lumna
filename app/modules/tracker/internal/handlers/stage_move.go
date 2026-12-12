@@ -33,7 +33,9 @@ func (s *StageMove) Handle(ctx context.Context, cmd contract.StageMove) (contrac
 		return contract.StageView{}, domain.ErrStageScopeMismatch
 	}
 
-	stage.UpdatePosition(cmd.Position, s.clock.Now())
+	if err := stage.UpdatePosition(cmd.Position, s.clock.Now()); err != nil {
+		return contract.StageView{}, err
+	}
 	if err := s.repo.Update(ctx, stage); err != nil {
 		return contract.StageView{}, err
 	}

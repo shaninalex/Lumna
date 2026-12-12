@@ -7,7 +7,7 @@ export interface TaskModel {
     projectId: number;
     boardId: number;
     columnId: number;
-    position: number;
+    position: string;
     ownerId: number;
     assignees: number[];
     dueTo?: Date;
@@ -19,7 +19,7 @@ export interface TaskCreateModel {
     title: string;
     body: string;
     projectId: number;
-    position: number;
+    position: string;
     columnId: number;
     boardId: number;
     dueTo?: Date;
@@ -29,7 +29,7 @@ export const taskCreateModelDefault: TaskCreateModel = {
     title: '',
     body: '',
     projectId: 0,
-    position: 0,
+    position: '',
     columnId: 0,
     boardId: 0,
 }

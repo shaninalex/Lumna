@@ -66,7 +66,7 @@ export class NewColumnFormComponent implements OnInit {
     private destroyRef = inject(DestroyRef);
 
     @Input() boardId: number;
-    @Input() position: number;
+    @Input() position: string;
 
     openedForm = signal<boolean>(false);
     loading = signal(false);

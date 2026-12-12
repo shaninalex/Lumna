@@ -3,14 +3,14 @@ export interface ColumnModel {
     title: string;
     meta: ColumnMeta;
     boardId: number;
-    position: number;
+    position: string;
     createdAt: Date;
     updateAt: Date;
 }
 
 export interface ColumnPayloadModel {
     title: string;
-    order: number;
+    order: string;
     boardId: number;
 }
 

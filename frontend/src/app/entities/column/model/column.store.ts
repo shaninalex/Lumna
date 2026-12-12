@@ -1,6 +1,7 @@
 import { createReducer, on } from '@ngrx/store';
 import { createEntityAdapter, type EntityState } from '@ngrx/entity';
 import type { Error } from '@shared/models';
+import { compareRanks } from '@shared/utils';
 import type { ColumnModel } from './column.model';
 import { actionsColumns } from './column.actions';
 
@@ -10,7 +11,7 @@ export interface ColumnState extends EntityState<ColumnModel> {
 }
 
 export const stageAdapter = createEntityAdapter<ColumnModel>({
-    sortComparer: (a, b) => a.position - b.position,
+    sortComparer: (a, b) => compareRanks(a.position, b.position),
 });
 
 const initialState: ColumnState = stageAdapter.getInitialState({

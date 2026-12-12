@@ -51,24 +51,24 @@ func TestWorkingItemRepoListFiltersAndPagination(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create scope: %v", err)
 	}
-	stageA, err := stageRepo.Create(ctx, domain.Stage{ScopeID: scope.ID, Name: "Todo", Category: contract.StageCategoryBacklog, Position: 1})
+	stageA, err := stageRepo.Create(ctx, domain.Stage{ScopeID: scope.ID, Name: "Todo", Category: contract.StageCategoryBacklog, Position: "a0"})
 	if err != nil {
 		t.Fatalf("create stageA: %v", err)
 	}
-	stageB, err := stageRepo.Create(ctx, domain.Stage{ScopeID: scope.ID, Name: "Doing", Category: contract.StageCategoryInProgress, Position: 2})
+	stageB, err := stageRepo.Create(ctx, domain.Stage{ScopeID: scope.ID, Name: "Doing", Category: contract.StageCategoryInProgress, Position: "a1"})
 	if err != nil {
 		t.Fatalf("create stageB: %v", err)
 	}
 
-	wi1, err := itemRepo.Create(ctx, domain.WorkItem{ProjectID: 1, ScopeID: scope.ID, StageID: stageA.ID, Type: domain.WorkItemTypeTask, Title: "Fix Auth Login", Description: "handle 401", Rank: 1})
+	wi1, err := itemRepo.Create(ctx, domain.WorkItem{ProjectID: 1, ScopeID: scope.ID, StageID: stageA.ID, Type: domain.WorkItemTypeTask, Title: "Fix Auth Login", Description: "handle 401", Rank: "a0"})
 	if err != nil {
 		t.Fatalf("create wi1: %v", err)
 	}
-	wi2, err := itemRepo.Create(ctx, domain.WorkItem{ProjectID: 1, ScopeID: scope.ID, StageID: stageA.ID, Type: domain.WorkItemTypeTask, Title: "Add Kanban", Description: "drag and drop", Rank: 2})
+	wi2, err := itemRepo.Create(ctx, domain.WorkItem{ProjectID: 1, ScopeID: scope.ID, StageID: stageA.ID, Type: domain.WorkItemTypeTask, Title: "Add Kanban", Description: "drag and drop", Rank: "a1"})
 	if err != nil {
 		t.Fatalf("create wi2: %v", err)
 	}
-	wi3, err := itemRepo.Create(ctx, domain.WorkItem{ProjectID: 1, ScopeID: scope.ID, StageID: stageB.ID, Type: domain.WorkItemTypeTask, Title: "Audit Sessions", Description: "auth cookies", Rank: 3})
+	wi3, err := itemRepo.Create(ctx, domain.WorkItem{ProjectID: 1, ScopeID: scope.ID, StageID: stageB.ID, Type: domain.WorkItemTypeTask, Title: "Audit Sessions", Description: "auth cookies", Rank: "a2"})
 	if err != nil {
 		t.Fatalf("create wi3: %v", err)
 	}

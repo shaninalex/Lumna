@@ -24,7 +24,7 @@ func newCreateStageCmd(app core.Resolve) *cobra.Command {
 	var name string
 	var description string
 	var category string
-	var position float64
+	var position string
 	var wipLimit int
 
 	cmd := &cobra.Command{
@@ -53,8 +53,8 @@ func newCreateStageCmd(app core.Resolve) *cobra.Command {
 	cmd.Flags().StringVar(&name, "name", "", "Scope name")
 	cmd.Flags().StringVar(&description, "description", "", "Scope description")
 	cmd.Flags().IntVar(&scopeID, "scope-id", 0, "Scope project id")
-	cmd.Flags().StringVar(&category, "category", "", "Stage category")
-	cmd.Flags().Float64Var(&position, "position", 0, "Stage position")
+	cmd.Flags().StringVar(&category, "category", string(contract.StageCategoryBacklog), "Stage category")
+	cmd.Flags().StringVar(&position, "position", "a0", "Stage position (fractional index)")
 	cmd.Flags().IntVar(&wipLimit, "wip-limit", 0, "Stage wip limit")
 
 	return cmd

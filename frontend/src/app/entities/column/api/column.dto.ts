@@ -5,7 +5,7 @@ export interface ColumnModelDTO {
     title: string;
     meta: ColumnMeta;
     board_id: number;
-    position: number;
+    position: string;
     created_at: Date;
     updated_at: Date;
 }
@@ -28,7 +28,7 @@ export function toColumnModels(c: ColumnModelDTO[]): ColumnModel[] {
 
 export interface ColumnPayloadModelDTO {
     title: string;
-    order: number;
+    order: string;
     board_id: number;
 }
 

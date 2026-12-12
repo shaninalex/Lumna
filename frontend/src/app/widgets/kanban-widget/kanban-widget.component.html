@@ -46,7 +46,7 @@
                                 [boardId]="c.boardId"
                                 [taskCount]="c.tasks.length"
                                 [projectId]="projectId()"
-                                [nextPosition]="c.tasks.length ? c.tasks[0].position / 2: 1"
+                                [nextPosition]="nextTaskPositionTop(c.tasks)"
                             />
                             @for (task of c.tasks; track task.id) {
                                 <div cdkDrag [cdkDragData]="task" class="task-item">
@@ -61,7 +61,7 @@
                                 [boardId]="c.boardId"
                                 [taskCount]="c.tasks.length"
                                 [projectId]="projectId()"
-                                [nextPosition]="c.tasks.length ? c.tasks[c.tasks.length - 1].position + 0.5 : 1"
+                                [nextPosition]="nextTaskPositionBottom(c.tasks)"
                             />
                         </div>
 
@@ -70,7 +70,7 @@
                 }
             }
 
-            <lu-new-column-form [boardId]="boardId()" [position]="columnsAmount()"/>
+            <lu-new-column-form [boardId]="boardId()" [position]="nextColumnPosition()"/>
         </div>
     </div>
 }

@@ -14,7 +14,7 @@ type stageRecord struct {
 	Name        string
 	Description sql.NullString
 	Category    string
-	Position    float64
+	Position    string
 	WipLimit    sql.NullInt32 `gorm:"column:wip_limit"`
 
 	Scope scopeRecord `gorm:"foreignKey:ScopeID;references:ID"`
@@ -85,7 +85,7 @@ type workItemRecord struct {
 	Description sql.NullString
 	ScopeID     sql.NullInt64
 	StageID     sql.NullInt64
-	Rank        float64
+	Rank        string
 
 	//	Priority    *string
 	//	SprintID    *int

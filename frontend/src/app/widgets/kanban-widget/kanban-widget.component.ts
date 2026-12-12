@@ -12,7 +12,7 @@ import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { actionsColumns, ColumnMenuDropdownComponent } from '@entities/column';
 import { filter, tap, type Observable } from 'rxjs';
-import { TimeAgoPipe } from '@shared/utils';
+import { generateKeyBetween, TimeAgoPipe } from '@shared/utils';
 import { selectBoard, type BoardModel } from '@entities/board';
 import { TaskCardComponent, actionTask, AddTaskBtnComponent, AddTaskPlusBtnComponent } from '@entities/task';
 
@@ -101,6 +101,18 @@ export class KanbanBoardWidget implements OnInit {
 
     public columnsAmount(): number {
         return this.kanban.getColumnsLength();
+    }
+
+    public nextColumnPosition(): string {
+        return this.kanban.nextColumnPosition();
+    }
+
+    public nextTaskPositionTop(tasks: KanbanCard[]): string {
+        return generateKeyBetween(null, tasks[0]?.position);
+    }
+
+    public nextTaskPositionBottom(tasks: KanbanCard[]): string {
+        return generateKeyBetween(tasks[tasks.length - 1]?.position, null);
     }
 
     public cardsAmount(): number {

@@ -17,7 +17,7 @@ type StageView struct {
 	Name        string
 	Description string
 	Category    string
-	Position    float64
+	Position    string
 	WIPLimit    int
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
@@ -35,7 +35,7 @@ type WorkItemView struct {
 	ProjectId   int
 	StageId     int
 	ScopeId     int
-	Rank        float64
+	Rank        string
 	DueTo       time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time

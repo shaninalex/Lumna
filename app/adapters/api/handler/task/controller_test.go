@@ -76,10 +76,10 @@ func TestTaskController(t *testing.T) {
 		// POST /tasks
 		{
 			name: "create: valid payload reaches the module", method: http.MethodPost, path: "/tasks",
-			body:       `{"title":"Write tests","body":"for #13","project_id":1,"column_id":2,"board_id":3,"position":1.5}`,
+			body:       `{"title":"Write tests","body":"for #13","project_id":1,"column_id":2,"board_id":3,"position":"a0V"}`,
 			wantStatus: http.StatusOK,
 			wantCmd: contract.WorkItemCreate{
-				Title: "Write tests", Description: "for #13", ProjectId: 1, StageId: 2, ScopeId: 3, Position: 1.5,
+				Title: "Write tests", Description: "for #13", ProjectId: 1, StageId: 2, ScopeId: 3, Position: "a0V",
 			},
 		},
 		{
@@ -207,21 +207,21 @@ func TestTaskController(t *testing.T) {
 		// POST /tasks/move
 		{
 			name: "move: move_task", method: http.MethodPost, path: "/tasks/move",
-			body:       `{"action":"move_task","data":{"board_id":3,"task_id":5,"position":2.5}}`,
+			body:       `{"action":"move_task","data":{"board_id":3,"task_id":5,"position":"a0V"}}`,
 			wantStatus: http.StatusOK,
-			wantCmd:    contract.WorkItemMove{ScopeId: 3, WorkItemId: 5, Rank: 2.5},
+			wantCmd:    contract.WorkItemMove{ScopeId: 3, WorkItemId: 5, Rank: "a0V"},
 		},
 		{
 			name: "move: move_column", method: http.MethodPost, path: "/tasks/move",
-			body:       `{"action":"move_column","data":{"board_id":3,"column_id":4,"position":2.5}}`,
+			body:       `{"action":"move_column","data":{"board_id":3,"column_id":4,"position":"a0V"}}`,
 			wantStatus: http.StatusOK,
-			wantCmd:    contract.StageMove{ScopeId: 3, StageId: 4, Position: 2.5},
+			wantCmd:    contract.StageMove{ScopeId: 3, StageId: 4, Position: "a0V"},
 		},
 		{
 			name: "move: change_stage", method: http.MethodPost, path: "/tasks/move",
-			body:       `{"action":"change_stage","data":{"task_id":5,"board_id":3,"column_id":4,"position":2.5}}`,
+			body:       `{"action":"change_stage","data":{"task_id":5,"board_id":3,"column_id":4,"position":"a0V"}}`,
 			wantStatus: http.StatusOK,
-			wantCmd:    contract.WorkItemTransfer{WorkItemId: 5, ScopeId: 3, StageId: 4, Rank: 2.5},
+			wantCmd:    contract.WorkItemTransfer{WorkItemId: 5, ScopeId: 3, StageId: 4, Rank: "a0V"},
 		},
 		{
 			name: "move: unknown action", method: http.MethodPost, path: "/tasks/move",
@@ -233,7 +233,7 @@ func TestTaskController(t *testing.T) {
 		},
 		{
 			name: "move: text/plain body", method: http.MethodPost, path: "/tasks/move",
-			body:       `{"action":"move_task","data":{"board_id":3,"task_id":5,"position":2.5}}`,
+			body:       `{"action":"move_task","data":{"board_id":3,"task_id":5,"position":"a0V"}}`,
 			header:     map[string]string{"Content-Type": "text/plain"},
 			wantStatus: http.StatusUnsupportedMediaType, wantCode: codeUnsupportedMediaType,
 		},

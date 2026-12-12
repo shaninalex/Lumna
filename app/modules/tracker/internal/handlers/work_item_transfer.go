@@ -56,7 +56,9 @@ func (s *WorkItemTransfer) Handle(ctx context.Context, cmd contract.WorkItemTran
 		return contract.WorkItemView{}, domain.ErrItemScopeProjectMismatch
 	}
 
-	r.ChangeStage(cmd.ScopeId, cmd.StageId, cmd.Rank, s.clock.Now())
+	if err := r.ChangeStage(cmd.ScopeId, cmd.StageId, cmd.Rank, s.clock.Now()); err != nil {
+		return contract.WorkItemView{}, err
+	}
 
 	if err := s.items.Update(ctx, r); err != nil {
 		return contract.WorkItemView{}, err

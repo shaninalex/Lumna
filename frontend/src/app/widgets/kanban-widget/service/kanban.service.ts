@@ -7,6 +7,7 @@ import { BehaviorSubject, combineLatest, filter, Subscription, switchMap, tap } 
 import type { KanbanCard, KanbanColumn } from '../model/kanban.models';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
+import { compareRanks, generateKeyBetween } from '@shared/utils';
 import { actionKanban } from '../model';
 
 @Injectable()
@@ -30,7 +31,7 @@ export class KanbanService implements OnDestroy {
                         columns.forEach((col) => {
                             const kolumn: KanbanColumn = {...col, tasks: []};
                             kolumn.tasks = tasks.filter((t) => t.columnId === col.id);
-                            kolumn.tasks.sort((a, b) => a.position - b.position);
+                            kolumn.tasks.sort((a, b) => compareRanks(a.position, b.position));
                             kolumns.push(kolumn);
                         });
                         this.data.next(kolumns);
@@ -67,23 +68,7 @@ export class KanbanService implements OnDestroy {
 
     public moveTask(event: CdkDragDrop<KanbanCard[]>, column: KanbanColumn, boardId: number): void {
         moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
-        const items = event.container.data;
-        const index = event.currentIndex;
-
-        const prev = items[index - 1]?.position;
-        const next = items[index + 1]?.position;
-
-        let position: number;
-
-        if (prev === undefined && next === undefined) {
-            position = 1;
-        } else if (prev === undefined) {
-            position = next! / 2;
-        } else if (next === undefined) {
-            position = prev + 1;
-        } else {
-            position = (prev + next) / 2;
-        }
+        const position = this.calculatePosition(event.container.data, event.currentIndex);
         this.store.dispatch(actionKanban.moveTask({
             event: {
                 board_id: boardId,
@@ -121,22 +106,15 @@ export class KanbanService implements OnDestroy {
         return this.data.getValue().length;
     }
 
-    private calculatePosition<T extends { position: number }>(items: T[], index: number): number {
+    public nextColumnPosition(): string {
+        const columns = this.data.getValue();
+        const last = columns[columns.length - 1]?.position;
+        return generateKeyBetween(last, null);
+    }
+
+    private calculatePosition<T extends { position: string }>(items: T[], index: number): string {
         const prev = items[index - 1]?.position;
         const next = items[index + 1]?.position;
-
-        if (prev === undefined && next === undefined) {
-            return 1;
-        }
-
-        if (prev === undefined) {
-            return next! / 2;
-        }
-
-        if (next === undefined) {
-            return prev + 1;
-        }
-
-        return (prev + next) / 2;
+        return generateKeyBetween(prev, next);
     }
 }

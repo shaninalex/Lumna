@@ -45,6 +45,6 @@ init: migrate
 	go run app/main.go --config=./config/config.yaml workspace add_member --workspace-id=1 --identity-id=1
 	go run app/main.go --config=./config/config.yaml project create --title=Lumna --workspace-id=1 --owner-id=1
 	go run app/main.go --config=./config/config.yaml scope create --name=Lumna --description="This is test board description"  --project-id=1
-	go run app/main.go --config=./config/config.yaml stage create --name="Todo" --scope-id=1 --position=0.0
-	go run app/main.go --config=./config/config.yaml stage create --name="In Progress" --scope-id=1 --position=1.0
-	go run app/main.go --config=./config/config.yaml stage create --name="Done" --scope-id=1 --position=2.0
+	go run app/main.go --config=./config/config.yaml stage create --name="Todo" --scope-id=1 --category=backlog --position=a0
+	go run app/main.go --config=./config/config.yaml stage create --name="In Progress" --scope-id=1 --category=in_progress --position=a1
+	go run app/main.go --config=./config/config.yaml stage create --name="Done" --scope-id=1 --category=completed --position=a2

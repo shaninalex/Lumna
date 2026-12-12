@@ -34,7 +34,7 @@ export class TaskColumnForm implements OnInit {
     boardId = input.required<number>();
     taskCount = input.required<number>();
     projectId = input<number | null>();
-    nextPosition = input.required<number>();
+    nextPosition = input.required<string>();
 
     visible = signal(false);
     taskEditFormModel: WritableSignal<TaskCreateModel> = signal<TaskCreateModel>(taskCreateModelDefault);

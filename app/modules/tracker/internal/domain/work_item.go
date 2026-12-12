@@ -61,8 +61,8 @@ type WorkItem struct {
 	ScopeID int
 	StageID int
 
-	// Rank - Position within the stage. Using float64 solves the issue of mass updates.
-	Rank float64
+	// Rank orders work items within a stage using fractional-indexing keys.
+	Rank string
 
 	Priority    Priority
 	AssigneeIDs []int
@@ -74,14 +74,22 @@ type WorkItem struct {
 	UpdatedAt time.Time
 }
 
-func (w *WorkItem) ChangeRank(rank float64, t time.Time) {
+func (w *WorkItem) ChangeRank(rank string, t time.Time) error {
+	if err := ValidateRank(rank); err != nil {
+		return err
+	}
 	w.Rank = rank
 	w.UpdatedAt = t
+	return nil
 }
 
-func (w *WorkItem) ChangeStage(scopeId, stageId int, rank float64, t time.Time) {
+func (w *WorkItem) ChangeStage(scopeId, stageId int, rank string, t time.Time) error {
+	if err := ValidateRank(rank); err != nil {
+		return err
+	}
 	w.ScopeID = scopeId
 	w.StageID = stageId
 	w.Rank = rank
 	w.UpdatedAt = t
+	return nil
 }

@@ -15,7 +15,7 @@ type columnDto struct {
 	Title     string     `json:"title"`
 	Meta      ColumnMeta `json:"meta"`
 	BoardId   int        `json:"board_id"`
-	Position  float64    `json:"position"`
+	Position  string     `json:"position"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt *time.Time `json:"updated_at"`
 }
@@ -55,9 +55,9 @@ func (j ColumnMeta) Value() (driver.Value, error) {
 }
 
 type columnCreateDto struct {
-	Title    string  `json:"title"`
-	Position float64 `json:"order"`
-	BoardId  int     `json:"board_id"`
+	Title    string `json:"title"`
+	Position string `json:"order"`
+	BoardId  int    `json:"board_id"`
 }
 
 func (a columnCreateDto) Verify() error {

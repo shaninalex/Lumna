@@ -18,7 +18,7 @@ export interface TaskCreateModelDTO {
     title: string;
     body: string;
     project_id: number;
-    position: number;
+    position: string;
     column_id: number;
     board_id: number;
     due_to?: Date;
@@ -45,7 +45,7 @@ export interface TaskModelDTO {
     project_id: number;
     board_id: number;
     column_id: number;
-    position: number;
+    position: string;
     owner_id: number;
     assignees: number[];
     due_to?: Date;

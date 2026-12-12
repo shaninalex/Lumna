@@ -39,7 +39,9 @@ func (s *WorkItemMove) Handle(ctx context.Context, cmd contract.WorkItemMove) (c
 		return contract.WorkItemView{}, domain.ErrScopeItemMismatch
 	}
 
-	w.ChangeRank(cmd.Rank, s.clock.Now())
+	if err := w.ChangeRank(cmd.Rank, s.clock.Now()); err != nil {
+		return contract.WorkItemView{}, err
+	}
 
 	if err := s.repo.Update(ctx, w); err != nil {
 		return contract.WorkItemView{}, err

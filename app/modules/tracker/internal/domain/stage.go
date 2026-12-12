@@ -14,8 +14,8 @@ type Stage struct {
 	Description string
 	Category    contract.StageCategory
 
-	// Position - within the workflow. Using float64 solves the issue of mass updates.
-	Position float64
+	// Position orders stages within a scope using fractional-indexing keys.
+	Position string
 
 	// Work In Progress limit
 	WIPLimit int
@@ -24,7 +24,11 @@ type Stage struct {
 	UpdatedAt time.Time
 }
 
-func (s *Stage) UpdatePosition(position float64, timestamp time.Time) {
+func (s *Stage) UpdatePosition(position string, timestamp time.Time) error {
+	if err := ValidateRank(position); err != nil {
+		return err
+	}
 	s.Position = position
 	s.UpdatedAt = timestamp
+	return nil
 }

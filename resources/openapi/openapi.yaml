@@ -1512,7 +1512,8 @@ components:
         board_id:
           type: integer
         position:
-          type: number
+          type: string
+          example: a0
         created_at:
           type: string
           format: date-time
@@ -1548,8 +1549,9 @@ components:
           minLength: 3
           maxLength: 50
         order:
-          type: number
-          description: Position of the column (stored as `position`)
+          type: string
+          example: a0
+          description: Position of the column (fractional-indexing key, stored as `position`)
         board_id:
           type: integer
 
@@ -1594,7 +1596,8 @@ components:
           type: integer
           description: Omitted when `0`
         position:
-          type: number
+          type: string
+          example: a0
         owner_id:
           type: integer
           description: Not implemented yet, always `0`
@@ -1626,7 +1629,8 @@ components:
         project_id:
           type: integer
         position:
-          type: number
+          type: string
+          example: a0
         column_id:
           type: integer
         board_id:
@@ -1665,7 +1669,7 @@ components:
           task_id: 42
           board_id: 3
           column_id: 7
-          position: 1024.5
+          position: a0V
 
     MoveTaskData:
       type: object
@@ -1677,7 +1681,8 @@ components:
         task_id:
           type: integer
         position:
-          type: number
+          type: string
+          example: a0V
 
     MoveColumnData:
       type: object
@@ -1689,7 +1694,8 @@ components:
         column_id:
           type: integer
         position:
-          type: number
+          type: string
+          example: a0V
 
     ChangeStageData:
       type: object
@@ -1703,4 +1709,5 @@ components:
         column_id:
           type: integer
         position:
-          type: number
+          type: string
+          example: a0V

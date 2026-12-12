@@ -25,7 +25,7 @@ type StageCreate struct {
 	Name        string
 	Description string
 	Category    StageCategory
-	Position    float64
+	Position    string
 	WIPLimit    int
 }
 
@@ -39,7 +39,7 @@ type WorkItemCreate struct {
 	Title       string
 	Description string
 	ProjectId   int
-	Position    float64
+	Position    string
 	StageId     int
 	ScopeId     int
 	DueTo       time.Time
@@ -54,7 +54,7 @@ func ExecWorkItemCreate(ctx context.Context, a *core.App, cmd WorkItemCreate) (W
 // WorkItemMove - a post request data described moving item in a single column
 // TODO: rename properties and tags
 type WorkItemMove struct {
-	Rank       float64
+	Rank       string
 	ScopeId    int
 	WorkItemId int
 }
@@ -68,7 +68,7 @@ func ExecWorkItemMove(ctx context.Context, a *core.App, cmd WorkItemMove) (WorkI
 // WorkItemTransfer - moves an item into another stage of the same scope,
 // placing it at Rank within that stage.
 type WorkItemTransfer struct {
-	Rank       float64
+	Rank       string
 	ScopeId    int
 	StageId    int
 	WorkItemId int
@@ -82,7 +82,7 @@ func ExecWorkItemTransfer(ctx context.Context, a *core.App, cmd WorkItemTransfer
 
 // StageMove - reorders a stage within its scope.
 type StageMove struct {
-	Position float64
+	Position string
 	ScopeId  int
 	StageId  int
 }

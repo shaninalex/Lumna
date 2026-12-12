@@ -50,12 +50,19 @@ func (s *WorkItemCreate) Handle(ctx context.Context, cmd contract.WorkItemCreate
 		return contract.WorkItemView{}, domain.ErrStageScopeMismatch
 	}
 
+	rank := cmd.Position
+	if rank == "" {
+		rank = domain.DefaultRank
+	} else if err := domain.ValidateRank(rank); err != nil {
+		return contract.WorkItemView{}, err
+	}
+
 	w, err := s.repo.Create(ctx, domain.WorkItem{
 		Title:       cmd.Title,
 		Type:        domain.WorkItemTypeTask,
 		Description: cmd.Description,
 		ProjectID:   cmd.ProjectId,
-		Rank:        cmd.Position,
+		Rank:        rank,
 		StageID:     cmd.StageId,
 		ScopeID:     cmd.ScopeId,
 		DueTo:       cmd.DueTo,
