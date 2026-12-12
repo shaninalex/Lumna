@@ -9,6 +9,7 @@ frontend_lint:
   image: node:${NODE_VERSION}-alpine
   rules:
     - if: '$CI_COMMIT_BRANCH == "dev"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"'
     - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
 

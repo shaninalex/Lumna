@@ -9,6 +9,7 @@ test:
   image: golang:${GO_VERSION}
   rules:
     - if: '$CI_COMMIT_BRANCH == "dev"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"'
     - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
 
@@ -18,5 +19,5 @@ test:
   script:
     - mkdir -p resources/assets
     - touch resources/assets/placeholder
-    - go mod tidy
+    - go mod tidy -diff
     - go test -v -coverprofile cover.out ./app/...
