@@ -20,11 +20,38 @@ func NewWorkItemList(repo domain.WorkingItemRepo, clock clock.Clock) *WorkItemLi
 	}
 }
 
-func (s *WorkItemList) Handle(ctx context.Context, cmd contract.WorkItemList) ([]contract.WorkItemView, error) {
-	results, err := s.repo.ListByScope(ctx, cmd.ScopeId)
-	if err != nil {
-		return nil, err
+const (
+	defaultWorkItemListLimit = 100
+	maxWorkItemListLimit     = 500
+)
+
+func (s *WorkItemList) Handle(ctx context.Context, q contract.WorkItemList) (contract.WorkItemListView, error) {
+	limit := q.Limit
+	if limit <= 0 {
+		limit = defaultWorkItemListLimit
+	} else if limit > maxWorkItemListLimit {
+		limit = maxWorkItemListLimit
 	}
 
-	return toWorkItemViews(results), nil
+	offset := max(q.Offset, 0)
+
+	results, total, err := s.repo.List(ctx, domain.WorkItemFilter{
+		ScopeID:    q.ScopeId,
+		ProjectID:  q.ProjectId,
+		StageID:    q.StageId,
+		AssigneeID: q.AssigneeId,
+		Search:     q.Search,
+		Limit:      limit,
+		Offset:     offset,
+	})
+	if err != nil {
+		return contract.WorkItemListView{}, err
+	}
+
+	return contract.WorkItemListView{
+		Items:  toWorkItemViews(results),
+		Total:  total,
+		Limit:  limit,
+		Offset: offset,
+	}, nil
 }

@@ -22,21 +22,47 @@ func Register(resolve core.Resolve, router *gin.RouterGroup) {
 
 func handleList(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		id, err := httpx.GetQueryInt(c, "board_id")
+		boardID, err := httpx.GetQueryInt(c, "board_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
 		}
+		columnID, err := httpx.GetQueryIntOptional(c, "column_id")
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		assigneeID, err := httpx.GetQueryIntOptional(c, "assignee_id")
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		limit, err := httpx.GetQueryIntOptional(c, "limit")
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		offset, err := httpx.GetQueryIntOptional(c, "offset")
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+
 		results, err := contract.AskWorkItemList(c.Request.Context(), resolve(), contract.WorkItemList{
-			ScopeId: id,
+			ScopeId:    boardID,
+			StageId:    columnID,
+			AssigneeId: assigneeID,
+			Search:     c.Query("search"),
+			Limit:      limit,
+			Offset:     offset,
 		})
 		if err != nil {
 			httpx.Fail(c, err)
 			return
 		}
 
-		tasks := make([]taskDTO, len(results))
-		for i, task := range results {
+		tasks := make([]taskDTO, len(results.Items))
+		for i, task := range results.Items {
 			tasks[i] = toTaskDTO(task)
 		}
 

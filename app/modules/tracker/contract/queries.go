@@ -28,11 +28,17 @@ func AskStageList(ctx context.Context, a *core.App, q StageList) ([]StageView, e
 }
 
 type WorkItemList struct {
-	ScopeId int
+	ScopeId    int
+	ProjectId  int
+	StageId    int
+	AssigneeId int
+	Search     string
+	Limit      int
+	Offset     int
 }
 
 func (WorkItemList) Permission() (action string, scope int) { return "", 0 }
 
-func AskWorkItemList(ctx context.Context, a *core.App, q WorkItemList) ([]WorkItemView, error) {
-	return bus.Ask[WorkItemList, []WorkItemView](ctx, a.Queries, q)
+func AskWorkItemList(ctx context.Context, a *core.App, q WorkItemList) (WorkItemListView, error) {
+	return bus.Ask[WorkItemList, WorkItemListView](ctx, a.Queries, q)
 }

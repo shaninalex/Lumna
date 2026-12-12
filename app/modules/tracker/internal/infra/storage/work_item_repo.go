@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
 	"gitlab.com/shaninalex/lumna/app/platform/database"
@@ -80,16 +81,49 @@ func (s *WorkingItemRepo) Get(ctx context.Context, itemId int) (domain.WorkItem,
 	return workItemToDomain(record), nil
 }
 
-func (s *WorkingItemRepo) ListByScope(ctx context.Context, scopeId int) ([]domain.WorkItem, error) {
-	records, err := gorm.G[workItemRecord](s.db.From(ctx)).
-		Preload("Assignees", nil).
-		Where("scope_id = ?", scopeId).
-		Order("rank ASC, id ASC").
-		Find(ctx)
-	if err != nil {
-		return nil, err
+func (s *WorkingItemRepo) List(ctx context.Context, filter domain.WorkItemFilter) ([]domain.WorkItem, int64, error) {
+	q := s.db.From(ctx).Model(&workItemRecord{})
+
+	if filter.ScopeID > 0 {
+		q = q.Where("work_items.scope_id = ?", filter.ScopeID)
 	}
-	return workItemsToDomain(records), nil
+	if filter.ProjectID > 0 {
+		q = q.Where("work_items.project_id = ?", filter.ProjectID)
+	}
+	if filter.StageID > 0 {
+		q = q.Where("work_items.stage_id = ?", filter.StageID)
+	}
+	if filter.AssigneeID > 0 {
+		q = q.Where(
+			"EXISTS (SELECT 1 FROM work_items_assignees WHERE work_items_assignees.work_item_id = work_items.id AND work_items_assignees.identity_id = ?)",
+			filter.AssigneeID,
+		)
+	}
+	if search := strings.TrimSpace(filter.Search); search != "" {
+		pattern := "%" + strings.ToLower(search) + "%"
+		q = q.Where("LOWER(work_items.title) LIKE ? OR LOWER(COALESCE(work_items.description, '')) LIKE ?", pattern, pattern)
+	}
+
+	var total int64
+	if err := q.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	if filter.Limit > 0 {
+		q = q.Limit(filter.Limit)
+	}
+	if filter.Offset > 0 {
+		q = q.Offset(filter.Offset)
+	}
+
+	var records []workItemRecord
+	if err := q.Preload("Assignees").
+		Order("work_items.rank ASC, work_items.id ASC").
+		Find(&records).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return workItemsToDomain(records), total, nil
 }
 
 func (s *WorkingItemRepo) ListIDsByStage(ctx context.Context, stageID int) ([]int, error) {

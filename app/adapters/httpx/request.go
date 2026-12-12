@@ -37,6 +37,15 @@ func GetQueryInt(c *gin.Context, name string) (int, error) {
 	return parseInt(name, c.Query(name))
 }
 
+// GetQueryIntOptional reads an optional integer query parameter, returning 0 when absent or empty.
+func GetQueryIntOptional(c *gin.Context, name string) (int, error) {
+	raw := c.Query(name)
+	if raw == "" {
+		return 0, nil
+	}
+	return parseInt(name, raw)
+}
+
 func parseInt(name, raw string) (int, error) {
 	v, err := strconv.Atoi(raw)
 	if err != nil {

@@ -54,6 +54,19 @@ func RecordCommand[C any, R any](t *testing.T, app *core.App, calls *Calls, resu
 	}
 }
 
+// RecordQuery registers a fake handler for query Q that appends every
+// query it gets to calls and returns result.
+func RecordQuery[Q any, R any](t *testing.T, app *core.App, calls *Calls, result R) {
+	t.Helper()
+	err := bus.RegisterQuery(app.Queries, func(_ context.Context, q Q) (R, error) {
+		calls.List = append(calls.List, q)
+		return result, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Response is the decoded API envelope with the data left raw.
 type Response = httpx.APIResponse[json.RawMessage]
 

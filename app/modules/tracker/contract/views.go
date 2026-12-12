@@ -41,3 +41,10 @@ type WorkItemView struct {
 	UpdatedAt   time.Time
 	Assignees   []int
 }
+
+type WorkItemListView struct {
+	Items  []WorkItemView
+	Total  int64
+	Limit  int
+	Offset int
+}

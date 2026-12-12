@@ -17,11 +17,21 @@ type StageRepo interface {
 	Delete(ctx context.Context, stageId int) error
 }
 
+type WorkItemFilter struct {
+	ScopeID    int
+	ProjectID  int
+	StageID    int
+	AssigneeID int
+	Search     string
+	Limit      int
+	Offset     int
+}
+
 type WorkingItemRepo interface {
 	Create(ctx context.Context, wi WorkItem) (WorkItem, error)
 	Update(ctx context.Context, wi WorkItem) error
 	Get(ctx context.Context, itemId int) (WorkItem, error)
-	ListByScope(ctx context.Context, scopeId int) ([]WorkItem, error)
+	List(ctx context.Context, filter WorkItemFilter) ([]WorkItem, int64, error)
 	ListIDsByStage(ctx context.Context, stageID int) ([]int, error)
 	Assign(ctx context.Context, identityID, itemID int) (bool, error)
 	Unassign(ctx context.Context, identityID, itemID int) (bool, error)

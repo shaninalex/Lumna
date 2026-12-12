@@ -16,6 +16,7 @@ func newTrackerApp(t *testing.T) (*core.App, *test.Calls) {
 	t.Helper()
 	app := test.NewApp()
 	calls := &test.Calls{}
+	test.RecordQuery[contract.WorkItemList](t, app, calls, contract.WorkItemListView{})
 	test.RecordCommand[contract.WorkItemCreate](t, app, calls, contract.WorkItemView{})
 	test.RecordCommand[contract.WorkItemUpdate](t, app, calls, contract.WorkItemView{})
 	test.RecordCommand[contract.WorkItemAssign](t, app, calls, true)
@@ -49,6 +50,29 @@ func TestTaskController(t *testing.T) {
 		wantCode   string // first error code; "" means a successful response
 		wantCmd    any    // the one command the module must receive; nil means none
 	}{
+		// GET /tasks
+		{
+			name: "list: board_id only", method: http.MethodGet, path: "/tasks?board_id=3",
+			wantStatus: http.StatusOK,
+			wantCmd:    contract.WorkItemList{ScopeId: 3},
+		},
+		{
+			name: "list: with filters and pagination", method: http.MethodGet,
+			path:       "/tasks?board_id=3&column_id=4&assignee_id=9&search=auth&limit=20&offset=40",
+			wantStatus: http.StatusOK,
+			wantCmd: contract.WorkItemList{
+				ScopeId: 3, StageId: 4, AssigneeId: 9, Search: "auth", Limit: 20, Offset: 40,
+			},
+		},
+		{
+			name: "list: non-numeric limit", method: http.MethodGet, path: "/tasks?board_id=3&limit=abc",
+			wantStatus: http.StatusBadRequest, wantCode: codeValidation,
+		},
+		{
+			name: "list: non-numeric column_id", method: http.MethodGet, path: "/tasks?board_id=3&column_id=abc",
+			wantStatus: http.StatusBadRequest, wantCode: codeValidation,
+		},
+
 		// POST /tasks
 		{
 			name: "create: valid payload reaches the module", method: http.MethodPost, path: "/tasks",
