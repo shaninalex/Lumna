@@ -17,8 +17,7 @@ type stageRecord struct {
 	Position    float64
 	WipLimit    sql.NullInt32 `gorm:"column:wip_limit"`
 
-	Scope     scopeRecord      `gorm:"foreignKey:ScopeID;references:ID"`
-	WorkItems []workItemRecord `gorm:"foreignKey:StageID;references:ID"`
+	Scope scopeRecord `gorm:"foreignKey:ScopeID;references:ID"`
 
 	CreatedAt time.Time    `gorm:"autoCreateTime"`
 	UpdatedAt sql.NullTime `gorm:"column:updated_at;default:null"`
@@ -36,7 +35,6 @@ func stageRecordToDomain(record stageRecord) domain.Stage {
 		Position:    record.Position,
 		WIPLimit:    int(record.WipLimit.Int32),
 		CreatedAt:   record.CreatedAt,
-		WorkItems:   workItemsToDomain(record.WorkItems),
 	}
 
 	if record.UpdatedAt.Valid {
@@ -51,26 +49,18 @@ type scopeRecord struct {
 	ProjectID   int
 	Name        string
 	Description sql.NullString
-
-	Stages []stageRecord `gorm:"foreignKey:ScopeID;references:ID"`
-
-	CreatedAt time.Time    `gorm:"autoCreateTime"`
-	UpdatedAt sql.NullTime `gorm:"column:updated_at;default:null"`
+	CreatedAt   time.Time    `gorm:"autoCreateTime"`
+	UpdatedAt   sql.NullTime `gorm:"column:updated_at;default:null"`
 }
 
 func (scopeRecord) TableName() string { return "scopes" }
 
 func scopeRecordToDomain(record scopeRecord) domain.Scope {
-	stages := make([]domain.Stage, len(record.Stages))
-	for i, stage := range record.Stages {
-		stages[i] = stageRecordToDomain(stage)
-	}
 	sc := domain.Scope{
 		ID:          record.ID,
 		ProjectID:   record.ProjectID,
 		Name:        record.Name,
 		Description: record.Description.String,
-		Stages:      stages,
 		CreatedAt:   record.CreatedAt,
 	}
 	if record.UpdatedAt.Valid {

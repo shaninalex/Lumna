@@ -92,6 +92,19 @@ func (s *WorkingItemRepo) ListByScope(ctx context.Context, scopeId int) ([]domai
 	return workItemsToDomain(records), nil
 }
 
+func (s *WorkingItemRepo) ListIDsByStage(ctx context.Context, stageID int) ([]int, error) {
+	var ids []int
+	err := s.db.From(ctx).
+		Model(&workItemRecord{}).
+		Where("stage_id = ?", stageID).
+		Order("rank ASC, id ASC").
+		Pluck("id", &ids).Error
+	if err != nil {
+		return nil, err
+	}
+	return ids, nil
+}
+
 func (s *WorkingItemRepo) Assign(ctx context.Context, identityID, itemID int) (bool, error) {
 	record := workItemAssignRecord{WorkItemID: itemID, IdentityID: identityID}
 	res := s.db.From(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&record)

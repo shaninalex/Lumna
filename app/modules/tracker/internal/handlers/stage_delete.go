@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 
-	"gitlab.com/shaninalex/lumna/app/lib"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/tracker/internal/domain"
 )
@@ -26,13 +25,13 @@ func (s *StageDelete) Handle(ctx context.Context, cmd contract.StageDelete) (con
 	}
 
 	if cmd.WithTasks {
-		stage, err := s.stageRepo.Get(ctx, cmd.StageId)
+		if _, err := s.stageRepo.Get(ctx, cmd.StageId); err != nil {
+			return contract.StageDeleteView{}, err
+		}
+		ids, err := s.itemsRepo.ListIDsByStage(ctx, cmd.StageId)
 		if err != nil {
 			return contract.StageDeleteView{}, err
 		}
-		ids := lib.Map(stage.WorkItems, func(item domain.WorkItem) int {
-			return item.ID
-		})
 		if len(ids) != 0 {
 			if err = s.itemsRepo.BatchDelete(ctx, ids); err != nil {
 				return contract.StageDeleteView{}, err
