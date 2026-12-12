@@ -19,6 +19,7 @@ func newTrackerApp(t *testing.T) (*core.App, *test.Calls) {
 	test.RecordCommand[contract.WorkItemCreate](t, app, calls, contract.WorkItemView{})
 	test.RecordCommand[contract.WorkItemUpdate](t, app, calls, contract.WorkItemView{})
 	test.RecordCommand[contract.WorkItemAssign](t, app, calls, true)
+	test.RecordCommand[contract.WorkItemUnassign](t, app, calls, true)
 	test.RecordCommand[contract.WorkItemDelete](t, app, calls, true)
 	test.RecordCommand[contract.WorkItemMove](t, app, calls, contract.WorkItemView{})
 	test.RecordCommand[contract.WorkItemTransfer](t, app, calls, contract.WorkItemView{})
@@ -139,24 +140,34 @@ func TestTaskController(t *testing.T) {
 			body: `{`, wantStatus: http.StatusBadRequest, wantCode: codeValidation,
 		},
 
-		// PATCH /tasks/:task_id/assign
+		// PUT /tasks/:task_id/assignees/:identity_id
 		{
-			name: "assign: id comes from the path", method: http.MethodPatch, path: "/tasks/5/assign",
-			body: `{"identity_id":9}`, wantStatus: http.StatusOK,
-			wantCmd: contract.WorkItemAssign{WorkItemId: 5, IdentityId: 9},
+			name: "assign: ids come from the path", method: http.MethodPut, path: "/tasks/5/assignees/9",
+			wantStatus: http.StatusOK,
+			wantCmd:    contract.WorkItemAssign{WorkItemId: 5, IdentityId: 9},
 		},
 		{
-			name: "assign: task_id in the body is ignored", method: http.MethodPatch, path: "/tasks/5/assign",
-			body: `{"task_id":7,"identity_id":9}`, wantStatus: http.StatusOK,
-			wantCmd: contract.WorkItemAssign{WorkItemId: 5, IdentityId: 9},
+			name: "assign: non-numeric task_id", method: http.MethodPut, path: "/tasks/abc/assignees/9",
+			wantStatus: http.StatusBadRequest, wantCode: codeValidation,
 		},
 		{
-			name: "assign: non-numeric id", method: http.MethodPatch, path: "/tasks/abc/assign",
-			body: `{"identity_id":9}`, wantStatus: http.StatusBadRequest, wantCode: codeValidation,
+			name: "assign: non-numeric identity_id", method: http.MethodPut, path: "/tasks/5/assignees/abc",
+			wantStatus: http.StatusBadRequest, wantCode: codeValidation,
+		},
+
+		// DELETE /tasks/:task_id/assignees/:identity_id
+		{
+			name: "unassign: ids come from the path", method: http.MethodDelete, path: "/tasks/5/assignees/9",
+			wantStatus: http.StatusOK,
+			wantCmd:    contract.WorkItemUnassign{WorkItemId: 5, IdentityId: 9},
 		},
 		{
-			name: "assign: missing identity_id", method: http.MethodPatch, path: "/tasks/5/assign",
-			body: `{}`, wantStatus: http.StatusBadRequest, wantCode: codeValidation,
+			name: "unassign: non-numeric task_id", method: http.MethodDelete, path: "/tasks/abc/assignees/9",
+			wantStatus: http.StatusBadRequest, wantCode: codeValidation,
+		},
+		{
+			name: "unassign: non-numeric identity_id", method: http.MethodDelete, path: "/tasks/5/assignees/abc",
+			wantStatus: http.StatusBadRequest, wantCode: codeValidation,
 		},
 
 		// DELETE /tasks/:task_id

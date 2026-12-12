@@ -2,7 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { Actions, createEffect, ofType } from "@ngrx/effects";
 import { catchError, of } from "rxjs";
 import { TaskApi } from "../api";
-import { switchMap } from "rxjs/operators";
+import { mergeMap, switchMap } from "rxjs/operators";
 import type { HttpErrorResponse } from "@angular/common/http";
 import { fromErrorResponse } from "@shared/models";
 import { actionTask } from "./task.actions";
@@ -65,19 +65,39 @@ export class TaskEffects {
     task_assign$ = createEffect(() =>
         this.actions$.pipe(
             ofType(actionTask.assignTask),
-            switchMap((action) =>
+            mergeMap((action) =>
                 this.api.assign(action.action).pipe(
-                    switchMap(() => {
-                            return of(actionTask.assignTaskSuccess({
-                                action: {
-                                    taskId: action.action.taskId,
-                                    identityId: action.action.identityId,
-                                }
-                            }))
-                        }
+                    switchMap(() =>
+                        of(actionTask.assignTaskSuccess({
+                            action: {
+                                taskId: action.action.taskId,
+                                identityId: action.action.identityId,
+                            }
+                        }))
                     ),
                     catchError((err: HttpErrorResponse) =>
                         of(actionTask.assignTaskFailed({errors: fromErrorResponse(err)}))
+                    )
+                )
+            )
+        )
+    )
+
+    task_unassign$ = createEffect(() =>
+        this.actions$.pipe(
+            ofType(actionTask.unassignTask),
+            mergeMap((action) =>
+                this.api.unassign(action.action).pipe(
+                    switchMap(() =>
+                        of(actionTask.unassignTaskSuccess({
+                            action: {
+                                taskId: action.action.taskId,
+                                identityId: action.action.identityId,
+                            }
+                        }))
+                    ),
+                    catchError((err: HttpErrorResponse) =>
+                        of(actionTask.unassignTaskFailed({errors: fromErrorResponse(err)}))
                     )
                 )
             )

@@ -15,7 +15,8 @@ func Register(resolve core.Resolve, router *gin.RouterGroup) {
 	router.POST("", handleCreate(resolve))
 	router.POST("move", handleBoardAction(resolve))
 	router.PATCH(":task_id", handleTaskUpdate(resolve))
-	router.PATCH(":task_id/assign", handleTaskAssignment(resolve))
+	router.PUT(":task_id/assignees/:identity_id", handleTaskAssign(resolve))
+	router.DELETE(":task_id/assignees/:identity_id", handleTaskUnassign(resolve))
 	router.DELETE(":task_id", handleTaskDelete(resolve))
 }
 
@@ -178,22 +179,47 @@ func handleTaskUpdate(resolve core.Resolve) gin.HandlerFunc {
 	}
 }
 
-func handleTaskAssignment(resolve core.Resolve) gin.HandlerFunc {
+func handleTaskAssign(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		taskId, err := httpx.GetParamInt(c, "task_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
 		}
-
-		data, err := httpx.BindPayload(c, taskAssignmentDTO{})
+		identityId, err := httpx.GetParamInt(c, "identity_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
 		}
+
 		_, err = contract.ExecWorkItemAssign(c.Request.Context(), resolve(), contract.WorkItemAssign{
 			WorkItemId: taskId,
-			IdentityId: data.IdentityId,
+			IdentityId: identityId,
+		})
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		httpx.Success(c, nil)
+	}
+}
+
+func handleTaskUnassign(resolve core.Resolve) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		taskId, err := httpx.GetParamInt(c, "task_id")
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		identityId, err := httpx.GetParamInt(c, "identity_id")
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+
+		_, err = contract.ExecWorkItemUnassign(c.Request.Context(), resolve(), contract.WorkItemUnassign{
+			WorkItemId: taskId,
+			IdentityId: identityId,
 		})
 		if err != nil {
 			httpx.Fail(c, err)

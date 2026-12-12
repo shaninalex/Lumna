@@ -11,7 +11,6 @@ import type {
 } from "../model/task.model";
 import {
     TaskModelDTO,
-    toTaskAssignModelDTO,
     toTaskCreateModelDTO,
     toTaskEditModelDTO,
     toTaskModel,
@@ -51,9 +50,18 @@ export class TaskApi {
 
     assign(data: TaskAssignModel): Observable<null> {
         return this.http
-            .patch<APIResponse<null>>(
-                `/api/v1/tasks/${data.taskId}/assign`,
-                toTaskAssignModelDTO(data),
+            .put<APIResponse<null>>(
+                `/api/v1/tasks/${data.taskId}/assignees/${data.identityId}`,
+                null,
+                { withCredentials: true },
+            )
+            .pipe(map(() => null));
+    }
+
+    unassign(data: TaskAssignModel): Observable<null> {
+        return this.http
+            .delete<APIResponse<null>>(
+                `/api/v1/tasks/${data.taskId}/assignees/${data.identityId}`,
                 { withCredentials: true },
             )
             .pipe(map(() => null));

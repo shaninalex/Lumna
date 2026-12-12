@@ -68,8 +68,10 @@ export class AssignmentDropdown {
     }
 
     assign(taskId: number, identityId: number) {
+        const assigned = this.task.assignees?.includes(identityId) ?? false;
+        const payload = { action: { taskId, identityId } };
         this.store.dispatch(
-            actionTask.assignTask({action: {taskId: taskId, identityId: identityId}}),
+            assigned ? actionTask.unassignTask(payload) : actionTask.assignTask(payload),
         );
     }
 }

@@ -105,6 +105,7 @@ func buildModules(
 		DB:       db,
 		Log:      log,
 		Clock:    clk,
+		Profiler: identityModule.Profiler(),
 		EventBus: e,
 	})
 

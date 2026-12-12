@@ -22,7 +22,8 @@ type WorkingItemRepo interface {
 	Update(ctx context.Context, wi WorkItem) error
 	Get(ctx context.Context, itemId int) (WorkItem, error)
 	ListByScope(ctx context.Context, scopeId int) ([]WorkItem, error)
-	Assignment(ctx context.Context, identity, itemId int) (bool, error)
+	Assign(ctx context.Context, identityID, itemID int) (bool, error)
+	Unassign(ctx context.Context, identityID, itemID int) (bool, error)
 	Delete(ctx context.Context, itemId int) error
 	BatchDelete(ctx context.Context, itemIds []int) error
 }

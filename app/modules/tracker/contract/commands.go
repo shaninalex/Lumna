@@ -106,7 +106,7 @@ func ExecWorkItemUpdate(ctx context.Context, a *core.App, cmd WorkItemUpdate) (W
 	return bus.Execute[WorkItemUpdate, WorkItemView](ctx, a.Commands, cmd)
 }
 
-// WorkItemAssign - assign work item on a member
+// WorkItemAssign assigns a member to a work item.
 type WorkItemAssign struct {
 	IdentityId int
 	WorkItemId int
@@ -116,6 +116,18 @@ func (WorkItemAssign) Permission() (action string, scope int) { return "", 0 }
 
 func ExecWorkItemAssign(ctx context.Context, a *core.App, cmd WorkItemAssign) (bool, error) {
 	return bus.Execute[WorkItemAssign, bool](ctx, a.Commands, cmd)
+}
+
+// WorkItemUnassign removes a member's assignment from a work item.
+type WorkItemUnassign struct {
+	IdentityId int
+	WorkItemId int
+}
+
+func (WorkItemUnassign) Permission() (action string, scope int) { return "", 0 }
+
+func ExecWorkItemUnassign(ctx context.Context, a *core.App, cmd WorkItemUnassign) (bool, error) {
+	return bus.Execute[WorkItemUnassign, bool](ctx, a.Commands, cmd)
 }
 
 // WorkItemDelete - assign work item on a member

@@ -29,11 +29,18 @@ export const taskReducer = createReducer(
         }
 
         const assignees = new Set(task.assignees ?? []);
-        if (assignees.has(action.identityId)) {
-            assignees.delete(action.identityId);
-        } else {
-            assignees.add(action.identityId);
+        assignees.add(action.identityId);
+
+        return taskAdapter.updateOne({id: action.taskId, changes: {assignees: [...assignees]}}, state);
+    }),
+    on(actionTask.unassignTaskSuccess, (state, {action}) => {
+        const task = state.entities[action.taskId];
+        if (!task) {
+            return state;
         }
+
+        const assignees = new Set(task.assignees ?? []);
+        assignees.delete(action.identityId);
 
         return taskAdapter.updateOne({id: action.taskId, changes: {assignees: [...assignees]}}, state);
     }),

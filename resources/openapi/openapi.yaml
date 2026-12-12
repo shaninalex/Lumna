@@ -998,25 +998,36 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /api/v1/tasks/{task_id}/assign:
+  /api/v1/tasks/{task_id}/assignees/{identity_id}:
     parameters:
       - $ref: '#/components/parameters/TaskId'
-    patch:
+      - $ref: '#/components/parameters/IdentityId'
+    put:
       tags: [tasks]
-      summary: Assign a task
-      description: |
-        The handler reads `task_id` from the **body**; the path parameter is not
-        used. The response carries no `data`.
+      summary: Assign a user to a task
+      description: Idempotently assigns the given identity to the task.
       operationId: assignTask
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TaskAssign'
       responses:
         '200':
           description: Assigned (no `data`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [tasks]
+      summary: Unassign a user from a task
+      description: Idempotently removes the given identity's assignment from the task.
+      operationId: unassignTask
+      responses:
+        '200':
+          description: Unassigned (no `data`)
           content:
             application/json:
               schema:
@@ -1084,6 +1095,12 @@ components:
         type: integer
     TaskId:
       name: task_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    IdentityId:
+      name: identity_id
       in: path
       required: true
       schema:
@@ -1601,15 +1618,6 @@ components:
           type: string
         body:
           type: string
-
-    TaskAssign:
-      type: object
-      required: [task_id, identity_id]
-      properties:
-        task_id:
-          type: integer
-        identity_id:
-          type: integer
 
     BoardAction:
       type: object

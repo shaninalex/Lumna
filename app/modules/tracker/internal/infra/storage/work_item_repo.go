@@ -9,6 +9,7 @@ import (
 	"gitlab.com/shaninalex/lumna/app/platform/clock"
 	"gitlab.com/shaninalex/lumna/app/platform/database"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type WorkingItemRepo struct {
@@ -95,28 +96,23 @@ func (s *WorkingItemRepo) ListByScope(ctx context.Context, scopeId int) ([]domai
 	return workItemsToDomain(records), nil
 }
 
-func (s *WorkingItemRepo) Assignment(ctx context.Context, identity, itemId int) (bool, error) {
-	_, err := gorm.G[workItemAssignRecord](s.db.From(ctx)).
-		Where("work_item_id = ? and identity_id = ?", itemId, identity).
-		First(ctx)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		record := workItemAssignRecord{WorkItemID: itemId, IdentityID: identity}
-		err = gorm.G[workItemAssignRecord](s.db.From(ctx)).Create(ctx, &record)
-		return err == nil, err
+func (s *WorkingItemRepo) Assign(ctx context.Context, identityID, itemID int) (bool, error) {
+	record := workItemAssignRecord{WorkItemID: itemID, IdentityID: identityID}
+	res := s.db.From(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&record)
+	if res.Error != nil {
+		return false, res.Error
 	}
-	if err != nil {
-		return false, err
+	return res.RowsAffected > 0, nil
+}
+
+func (s *WorkingItemRepo) Unassign(ctx context.Context, identityID, itemID int) (bool, error) {
+	res := s.db.From(ctx).
+		Where("work_item_id = ? AND identity_id = ?", itemID, identityID).
+		Delete(&workItemAssignRecord{})
+	if res.Error != nil {
+		return false, res.Error
 	}
-	r, err := gorm.G[workItemAssignRecord](s.db.From(ctx)).
-		Where("work_item_id = ? and identity_id = ?", itemId, identity).
-		Delete(ctx)
-	if err != nil {
-		return false, err
-	}
-	if r == 0 {
-		return false, domain.ErrAssignmentNotFound
-	}
-	return false, nil
+	return res.RowsAffected > 0, nil
 }
 
 func (s *WorkingItemRepo) Delete(ctx context.Context, itemId int) error {

@@ -155,13 +155,3 @@ func (a taskUpdateDTO) Verify() error {
 		validation.Field(&a.Title, validation.Required),
 	)
 }
-
-type taskAssignmentDTO struct {
-	IdentityId int `json:"identity_id"`
-}
-
-func (a taskAssignmentDTO) Verify() error {
-	return validation.ValidateStruct(&a,
-		validation.Field(&a.IdentityId, validation.Required),
-	)
-}

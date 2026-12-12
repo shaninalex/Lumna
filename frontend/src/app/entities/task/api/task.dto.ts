@@ -1,16 +1,4 @@
-import { TaskAssignModel, TaskCreateModel, TaskEditModel, TaskModel } from '../model/task.model';
-
-export interface TaskAssignModelDTO {
-    task_id: number;
-    identity_id: number;
-}
-
-export function toTaskAssignModelDTO(t: TaskAssignModel): TaskAssignModelDTO {
-    return {
-        task_id: t.taskId,
-        identity_id: t.identityId,
-    }
-}
+import { TaskCreateModel, TaskEditModel, TaskModel } from '../model/task.model';
 
 export interface TaskEditModelDTO {
     task_id: number;
