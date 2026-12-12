@@ -1,14 +1,20 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { inject, Injectable } from '@angular/core';
-import { catchError, EMPTY, exhaustMap, map } from 'rxjs';
+import { catchError, exhaustMap, map, of, tap } from 'rxjs';
 import { SessionApi } from './session.api';
 import { Router } from '@angular/router';
 import { actionSession } from './session.actions';
 import { actionUser } from '@entities/user';
+import { fromErrorResponse } from '@shared/models';
+import { LocalStorageService } from '@shared/services';
 
 @Injectable()
 export class SessionEffects {
     private actions$ = inject(Actions);
+    private localStorageService = inject(LocalStorageService);
+    private sessionApi = inject(SessionApi);
+    private router = inject(Router);
 
     logging_out_completed$ = createEffect(() => {
         return this.actions$.pipe(
@@ -16,22 +22,29 @@ export class SessionEffects {
             map(() => actionUser.clear()),
         );
     });
-    logging_out_completed_redirect$ = createEffect(() => {
+
+    logging_out_completed_redirect$ = createEffect(
+        () => {
             return this.actions$.pipe(
                 ofType(actionSession.loggedOut),
-                map(() => window.location.href = '/auth/login'),
+                tap(() => {
+                    this.localStorageService.remove('last_url');
+                    window.location.href = '/auth/login';
+                }),
             );
         },
-        {dispatch: false},
+        { dispatch: false },
     );
-    private sessionApi = inject(SessionApi);
+
     authenticate_start$ = createEffect(() => {
         return this.actions$.pipe(
             ofType(actionSession.startAuthenticate),
             exhaustMap((action) =>
                 this.sessionApi.login(action.email, action.password).pipe(
                     map(() => actionSession.authenticatedSuccessful()),
-                    catchError(() => EMPTY), // TODO: handle auth errors
+                    catchError((err: HttpErrorResponse) =>
+                        of(actionSession.authenticateFailed({ errors: fromErrorResponse(err) })),
+                    ),
                 ),
             ),
         );
@@ -43,13 +56,12 @@ export class SessionEffects {
             exhaustMap(() =>
                 this.sessionApi.logout().pipe(
                     map(() => actionSession.loggedOut()),
-                    catchError(() => EMPTY),
+                    catchError(() => of(actionSession.loggedOut())),
                 ),
             ),
         );
     });
 
-    private router = inject(Router);
     authenticated_successfull_redirect$ = createEffect(
         () => {
             return this.actions$.pipe(
@@ -57,6 +69,6 @@ export class SessionEffects {
                 map(() => this.router.navigateByUrl('/app')),
             );
         },
-        {dispatch: false},
+        { dispatch: false },
     );
 }

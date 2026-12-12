@@ -25,7 +25,19 @@ export interface Error {
 }
 
 export function fromErrorResponse(resp: HttpErrorResponse): Error[] {
-    const responseData: APIResponse<unknown> = resp.error;
+    const responseData = resp.error as Partial<APIResponse<unknown>> | null | undefined;
 
-    return responseData.errors;
+    if (Array.isArray(responseData?.errors) && responseData.errors.length > 0) {
+        return responseData.errors;
+    }
+
+    return [
+        {
+            code: resp.status ? `HTTP_${resp.status}` : 'NETWORK_ERROR',
+            message:
+                resp.status === 0
+                    ? 'Unable to reach the server. Please try again.'
+                    : resp.message || 'An unexpected error occurred.',
+        },
+    ];
 }

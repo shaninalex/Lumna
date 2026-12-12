@@ -1,8 +1,19 @@
-<form (submit)="onSubmit()">
+<form (submit)="onSubmit($event)">
+    @if (errors().length) {
+        <div class="lu-banner lu-banner--danger mb-3" role="alert">
+            <mat-icon>error</mat-icon>
+            <div>
+                @for (error of errors(); track error.code + error.message) {
+                    <div>{{ error.message }}</div>
+                }
+            </div>
+        </div>
+    }
+
     <mat-form-field class="w-100 mb-3">
         <mat-label>Email address</mat-label>
         <input matInput id="email" type="email" placeholder="your@mail.org" [formField]="loginForm.email" />
-        @if (loginForm.email().dirty() && loginForm.email().errors()) {
+        @if ((loginForm.email().dirty() || submitted()) && loginForm.email().errors().length) {
             @for (error of loginForm.email().errors(); track error) {
                 <mat-error>{{ error.message }}</mat-error>
             }
@@ -12,7 +23,7 @@
     <mat-form-field class="w-100 mb-3">
         <mat-label>Password</mat-label>
         <input matInput id="password" type="password" placeholder="***" [formField]="loginForm.password" />
-        @if (loginForm.password().dirty() && loginForm.password().errors()) {
+        @if ((loginForm.password().dirty() || submitted()) && loginForm.password().errors().length) {
             @for (error of loginForm.password().errors(); track error) {
                 <mat-error>{{ error.message }}</mat-error>
             }
@@ -20,6 +31,9 @@
     </mat-form-field>
 
     <div class="control">
-        <button type="submit" matButton="filled" class="w-100">Login</button>
+        <button type="submit" matButton="filled" class="w-100" [disabled]="loading()">
+            Login
+            <lu-spinner [loading]="loading()" />
+        </button>
     </div>
 </form>

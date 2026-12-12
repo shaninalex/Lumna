@@ -16,6 +16,10 @@ export class LocalStorageService {
         localStorage.setItem(key, s);
     }
 
+    remove(key: string): void {
+        localStorage.removeItem(key);
+    }
+
     // TODO:
     // setWithTimeout
 }
