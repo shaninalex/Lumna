@@ -1,20 +1,23 @@
 import {
-    Component, DestroyRef,
+    Component,
+    computed,
+    DestroyRef,
+    effect,
     inject,
     input,
     OnDestroy,
-    OnInit,
     signal,
     WritableSignal,
 } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { TimeAgoPipe } from '@shared/utils';
 import { AppRoutes } from '@core';
-import { filter, Observable, tap } from 'rxjs';
+import { filter, tap } from 'rxjs';
 import { form, FormField, required } from '@angular/forms/signals';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { actionTask, selectTasks, TaskEditModel, TaskModel } from '@entities/task/model';
+import { actionTask, selectTasks, TaskEditModel } from '@entities/task';
+import { selectBoard } from '@entities/board';
 import {
     NgxEditorComponent,
     NgxEditorMenuComponent,
@@ -38,7 +41,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     imports: [
         TimeAgoPipe,
         DatePipe,
-        AsyncPipe,
         RouterLink,
         FormField,
         NgxEditorComponent,
@@ -53,52 +55,84 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     ],
     templateUrl: './task-detail-view.html',
 })
-export class TaskDetailView implements OnInit, OnDestroy {
+export class TaskDetailView implements OnDestroy {
     readonly appRoutes = inject(AppRoutes);
     private readonly actions$ = inject(Actions);
-    private destroyRef = inject(DestroyRef);
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly store = inject(Store);
 
     taskId = input.required<number>();
-    task$: Observable<TaskModel>;
+
+    private readonly taskEntities = this.store.selectSignal(selectTasks.entities);
+    private readonly boardEntities = this.store.selectSignal(selectBoard.entities);
+
+    readonly task = computed(() => this.taskEntities()[this.taskId()]);
+    readonly board = computed(() => {
+        const task = this.task();
+        return task ? this.boardEntities()[task.boardId] : undefined;
+    });
+
     taskEditFormModel: WritableSignal<TaskEditModel> = signal<TaskEditModel>({
         taskId: 0,
         title: '',
         body: '',
     });
     taskEditForm = form(this.taskEditFormModel, (schemaPath) => {
-        required(schemaPath.taskId, {message: 'Task ID is required'});
-        required(schemaPath.title, {message: 'Title is required'});
+        required(schemaPath.taskId, { message: 'Task ID is required' });
+        required(schemaPath.title, { message: 'Title is required' });
     });
-    editor: Editor;
-    toolbar: Toolbar = defaultToolbar;
-    html: Record<string, unknown> | string = '';
-    loading: boolean = false;
 
-    private store = inject(Store);
+    readonly editor = new Editor();
+    readonly toolbar: Toolbar = defaultToolbar;
+    readonly html = signal<Record<string, unknown> | string>('');
+    readonly loading = signal(false);
 
-    ngOnInit(): void {
-        this.editor = new Editor();
-        this.task$ = this.store.select(selectTasks.byId(this.taskId())).pipe(
-            filter((task) => !!task),
-            tap((task) => {
-                this.taskEditForm.taskId().value.set(task.id);
-                this.taskEditForm.title().value.set(task.title);
-                if (task.body) {
-                    this.taskEditForm.body().value.set(task.body);
-                }
-                this.html = toDoc(task.body || '', this.editor.schema);
-            }),
-        );
-        this.actions$.pipe(
-            ofType(actionTask.updateTask),
-            tap(() => this.loading = true),
-            takeUntilDestroyed(this.destroyRef),
-        ).subscribe();
-        this.actions$.pipe(
-            ofType(actionTask.setTask, actionTask.updateFailed),
-            tap(() => this.loading = false),
-            takeUntilDestroyed(this.destroyRef),
-        ).subscribe();
+    private initializedTaskId: number | null = null;
+
+    constructor() {
+        effect(() => {
+            const task = this.task();
+            if (!task) {
+                this.initializedTaskId = null;
+                return;
+            }
+            if (this.initializedTaskId === task.id) {
+                return;
+            }
+            this.initializedTaskId = task.id;
+            this.taskEditFormModel.set({
+                taskId: task.id,
+                title: task.title,
+                body: task.body ?? '',
+            });
+            this.html.set(toDoc(task.body || '', this.editor.schema));
+        });
+
+        this.actions$
+            .pipe(
+                ofType(actionTask.updateTask),
+                filter(({ data }) => data.taskId === this.taskId()),
+                tap(() => this.loading.set(true)),
+                takeUntilDestroyed(this.destroyRef),
+            )
+            .subscribe();
+
+        this.actions$
+            .pipe(
+                ofType(actionTask.setTask),
+                filter(({ task }) => task.id === this.taskId()),
+                tap(() => this.loading.set(false)),
+                takeUntilDestroyed(this.destroyRef),
+            )
+            .subscribe();
+
+        this.actions$
+            .pipe(
+                ofType(actionTask.updateFailed),
+                tap(() => this.loading.set(false)),
+                takeUntilDestroyed(this.destroyRef),
+            )
+            .subscribe();
     }
 
     ngOnDestroy(): void {

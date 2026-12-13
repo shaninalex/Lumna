@@ -1,19 +1,19 @@
-@if (task$ | async; as t) {
+@if (task(); as t) {
 
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="mb-3 d-flex gap-2 align-items-center justify-content-between">
-                <nav class="lu-breadcrumb">
-                    <a [routerLink]="appRoutes.board(t.boardId)">Development</a>
+                <nav class="lu-breadcrumb" aria-label="Breadcrumb">
+                    <a [routerLink]="appRoutes.board(t.boardId)">{{ board()?.title ?? 'Board' }}</a>
                 </nav>
 
                 <button
                     matButton="filled"
                     type="submit"
                     (click)="submit($event)"
-                    [disabled]="taskEditForm().invalid()">
+                    [disabled]="taskEditForm().invalid() || loading()">
                     Save
-                    <lu-spinner [loading]="loading" />
+                    <lu-spinner [loading]="loading()" />
                 </button>
             </div>
 
@@ -29,7 +29,7 @@
                         <ngx-editor-menu [editor]="editor" [toolbar]="toolbar"></ngx-editor-menu>
                         <ngx-editor
                             [editor]="editor"
-                            [(ngModel)]="html"
+                            [ngModel]="html()"
                             [disabled]="false"
                             [placeholder]="'Type here...'"
                             (ngModelChange)="onBodyChange($event)"
