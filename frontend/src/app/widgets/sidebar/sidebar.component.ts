@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, Signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { selectWorkspaces } from '@entities/workspace';
@@ -30,12 +30,15 @@ export class SidebarComponent {
     workspaces = this.store.selectSignal(selectWorkspaces.all)
     currentWorkspace = this.store.selectSignal(selectWorkspaces.currentWorkspace)
     currentProject = this.store.selectSignal(selectProjects.currentProject);
-    projects = computed(() => {
-        const wp = this.currentWorkspace()
-        if (!wp) {
-            return null
+    readonly projects = computed<ProjectModel[]>(() => {
+        const workspace = this.currentWorkspace();
+
+        if (!workspace) {
+            return [];
         }
 
-        return this.store.selectSignal(selectProjects.byWorkspaceId(wp.id))
-    })
+        return this.store.selectSignal(
+            selectProjects.byWorkspaceId(workspace.id)
+        )();
+    });
 }

@@ -22,19 +22,18 @@
         </div>
         @for (p of projects(); track p.id) {
             <a mat-list-item
-               class="sidebar-sub-item"
-               [routerLink]="appRoutes.projectDetail(p.id)"
-               [activated]="p.id === currentProject()?.id"
-               [matTooltip]="p.title"
-               [matTooltipDisabled]="hideSidebar()"
-               matTooltipPosition="right">
+                class="sidebar-sub-item"
+                [routerLink]="appRoutes.projectDetail(p.id)"
+                [activated]="p.id === currentProject()?.id"
+                [matTooltip]="p.title"
+                [matTooltipDisabled]="hideSidebar()"
+                matTooltipPosition="right">
                 <span matListItemIcon class="lu-avatar lu-avatar--sm lu-avatar--primary">{{ p.title.charAt(0) }}</span>
                 <span matListItemTitle class="sidebar-nav-link">{{ p.title }}</span>
             </a>
         } @empty {
             <div class="sidebar-nav-link px-3 small text-muted">No projects yet</div>
         }
-
         <mat-divider />
 
         <div mat-subheader class="sidebar-nav-link">
