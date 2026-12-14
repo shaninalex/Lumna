@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, Signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, Signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { selectWorkspaces } from '@entities/workspace';
@@ -24,20 +24,18 @@ export class SidebarComponent {
         { link: '/app/notifications', label: 'Notifications', icon: 'notifications' },
         { link: '/app/plugins', label: 'Plugins', icon: 'extension' },
     ];
-    projects: Signal<ProjectModel[]> = signal<ProjectModel[]>([])
     private store = inject(Store);
+
     hideSidebar = this.store.selectSignal(selectUI.sidebarOpen);
     workspaces = this.store.selectSignal(selectWorkspaces.all)
     currentWorkspace = this.store.selectSignal(selectWorkspaces.currentWorkspace)
     currentProject = this.store.selectSignal(selectProjects.currentProject);
+    projects = computed(() => {
+        const wp = this.currentWorkspace()
+        if (!wp) {
+            return null
+        }
 
-    constructor() {
-        effect(() => {
-            const wp = this.currentWorkspace()
-            if (!wp) {
-                return
-            }
-            this.projects = this.store.selectSignal(selectProjects.byWorkspaceId(wp.id))
-        });
-    }
+        return this.store.selectSignal(selectProjects.byWorkspaceId(wp.id))
+    })
 }
