@@ -39,7 +39,7 @@ export function toTaskCreateModelDTO(t: TaskCreateModel): TaskCreateModelDTO {
 export interface TaskModelDTO {
     id: number;
     title: string;
-    body?: string;
+    body: string;
     completed: boolean;
     meta: string;
     project_id: number;

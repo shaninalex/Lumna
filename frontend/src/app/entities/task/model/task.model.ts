@@ -1,7 +1,7 @@
 export interface TaskModel {
     id: number;
     title: string;
-    body?: string;
+    body: string;
     completed: boolean;
     meta: string;
     projectId: number;
