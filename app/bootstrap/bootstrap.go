@@ -43,11 +43,24 @@ func (a *Instance) Close(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+type BuildInfo struct {
+	Version   string
+	Commit    string
+	BuildDate string
+}
+
+func (b BuildInfo) String() string {
+	if b.Version == "" && b.Commit == "" && b.BuildDate == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s (commit %s, built %s)", b.Version, b.Commit, b.BuildDate)
+}
+
 type Assets struct {
 	Migrations fs.FS
 	OpenAPI    fs.FS
 	SPA        fs.FS
-	Version    string
+	Build      BuildInfo
 }
 
 func New(cfg config.Interface, assets Assets) (*Instance, error) {

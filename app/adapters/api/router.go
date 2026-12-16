@@ -5,6 +5,7 @@ import (
 	"gitlab.com/shaninalex/lumna/app/adapters/api/handler/auth"
 	"gitlab.com/shaninalex/lumna/app/adapters/api/handler/board"
 	"gitlab.com/shaninalex/lumna/app/adapters/api/handler/column"
+	"gitlab.com/shaninalex/lumna/app/adapters/api/handler/meta"
 	"gitlab.com/shaninalex/lumna/app/adapters/api/handler/project"
 	"gitlab.com/shaninalex/lumna/app/adapters/api/handler/session"
 	"gitlab.com/shaninalex/lumna/app/adapters/api/handler/task"
@@ -16,9 +17,12 @@ import (
 	authc "gitlab.com/shaninalex/lumna/app/modules/auth/contract"
 )
 
+type BuildInfo = meta.BuildInfo
+
 type Config struct {
 	SecureCookies bool
 	AuthRateLimit httpx.RateLimitConfig
+	Build         BuildInfo
 }
 
 func RegisterApiRoutes(resolve core.Resolve, verifier authc.Verifier[actor.Actor], cfg Config, router *gin.Engine) {
@@ -26,6 +30,7 @@ func RegisterApiRoutes(resolve core.Resolve, verifier authc.Verifier[actor.Actor
 	authLimit := httpx.NewRateLimiter(cfg.AuthRateLimit).Middleware()
 
 	public := router.Group("/api/v1")
+	meta.Register(cfg.Build, public.Group("meta"))
 	auth.Register(resolve, cookies, public.Group("auth"), authLimit)
 
 	private := router.Group("/api/v1")

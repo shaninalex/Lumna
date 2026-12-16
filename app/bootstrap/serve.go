@@ -32,7 +32,7 @@ func allowedWSOrigins(cfg config.Interface) []string {
 	return origins
 }
 
-func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
+func serveCmd(resolve core.Resolve, app appRef, build BuildInfo) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "serve",
 		Short: "Run http server",
@@ -70,6 +70,11 @@ func serveCmd(resolve core.Resolve, app appRef) *cobra.Command {
 			}, router)
 			api.RegisterApiRoutes(resolve, app().Bridges.SessionVerifier, api.Config{
 				SecureCookies: cfg.SecureCookies(),
+				Build: api.BuildInfo{
+					Version:   build.Version,
+					Commit:    build.Commit,
+					BuildDate: build.BuildDate,
+				},
 			}, router)
 
 			srv := &http.Server{

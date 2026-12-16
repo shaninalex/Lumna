@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { MetaService } from '@core/meta';
 
 @Component({
     selector: 'lu-root',
@@ -7,9 +8,16 @@ import { RouterOutlet } from '@angular/router';
 
     template: `
         <router-outlet />
-        <div class="app-version">v{{ version }}</div>
+        @if (version(); as v) {
+            <div class="app-version">{{ v }}</div>
+        }
     `,
 })
 export class App {
-    version: string = "todo";
+    private readonly meta = inject(MetaService);
+    readonly version = this.meta.version;
+
+    constructor() {
+        this.meta.load();
+    }
 }

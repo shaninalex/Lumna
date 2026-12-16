@@ -21,8 +21,8 @@ info:
     `serve.secure_cookies` is enabled). Lifetimes come from `auth.idle_ttl`,
     `auth.absolute_ttl`, and `auth.sudo_ttl`.
 
-    Everything under `/api/v1` except `POST /api/v1/auth/login` and
-    `POST /api/v1/auth/logout` requires a valid session cookie; otherwise the
+    Everything under `/api/v1` except `GET /api/v1/meta`, `POST /api/v1/auth/login`
+    and `POST /api/v1/auth/logout` requires a valid session cookie; otherwise the
     middleware answers `401` (`SESSION_INVALID`, `SESSION_EXPIRED`, or `SESSION_REVOKED`).
 
     ## Response envelope
@@ -55,6 +55,8 @@ servers:
     description: Local development server (serve.port in config.yaml)
 
 tags:
+  - name: meta
+    description: Server build metadata
   - name: auth
     description: Login, logout and sudo elevation
   - name: user
@@ -80,6 +82,41 @@ security:
   - cookieAuth: []
 
 paths:
+  # ---------------------------------------------------------------- meta
+  /api/v1/meta:
+    get:
+      tags: [meta]
+      summary: Server build metadata
+      description: |
+        Returns the server build version, git commit, and build timestamp
+        resolved at startup. Public endpoint; does not require a session cookie.
+      operationId: getMeta
+      security: []
+      responses:
+        '200':
+          description: Build metadata
+          headers:
+            Cache-Control:
+              description: Cache policy for the build metadata response.
+              schema:
+                type: string
+                example: public, max-age=300
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BuildMeta'
+              example:
+                status: true
+                data:
+                  version: v0.42.0
+                  commit: 36ffa16f
+                  build_date: '2026-11-23T10:00:00Z'
+
   # ---------------------------------------------------------------- auth
   /api/v1/auth/login:
     post:
@@ -1226,6 +1263,21 @@ components:
           example: VALIDATION_ERROR
         meta:
           description: Optional details, e.g. per-field validation messages
+
+    # ------------------------------------------------------------ meta
+    BuildMeta:
+      type: object
+      required: [version, commit, build_date]
+      properties:
+        version:
+          type: string
+          example: v0.42.0
+        commit:
+          type: string
+          example: 36ffa16f
+        build_date:
+          type: string
+          example: '2026-11-23T10:00:00Z'
 
     # ------------------------------------------------------------ auth / user
     LoginRequest:
