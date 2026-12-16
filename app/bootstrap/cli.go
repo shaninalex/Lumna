@@ -41,7 +41,7 @@ func NewCLI(assets Assets) (*cobra.Command, func()) {
 
 	root := &cobra.Command{
 		Use:           "lumna",
-		Version:       assets.Version,
+		Version:       assets.Build.String(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
@@ -60,7 +60,7 @@ func NewCLI(assets Assets) (*cobra.Command, func()) {
 
 	root.AddCommand(
 		// Composition. 2 very different application entrypoint.
-		serveCmd(resolve, getApp),
+		serveCmd(resolve, getApp, assets.Build),
 		migrateCmd(getApp, assets),
 
 		// regular cli commands

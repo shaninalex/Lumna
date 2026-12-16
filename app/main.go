@@ -8,10 +8,15 @@ import (
 )
 
 func main() {
+	version, commit, buildDate := lumna.BuildVersion()
 	os.Exit(bootstrap.RunCLI(bootstrap.Assets{
 		Migrations: lumna.StaticFS("resources/migrations"),
 		OpenAPI:    lumna.StaticFS("resources/openapi"),
 		SPA:        lumna.StaticFS("resources/assets"),
-		Version:    lumna.VersionString(),
+		Build: bootstrap.BuildInfo{
+			Version:   version,
+			Commit:    commit,
+			BuildDate: buildDate,
+		},
 	}))
 }
