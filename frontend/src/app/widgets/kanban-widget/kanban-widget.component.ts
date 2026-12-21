@@ -1,5 +1,4 @@
 import { AsyncPipe } from '@angular/common';
-import type { OnInit } from '@angular/core';
 import {
     Component,
     DestroyRef,
@@ -7,11 +6,11 @@ import {
     inject,
     input,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { actionsColumns, ColumnMenuDropdownComponent } from '@entities/column';
-import { filter, tap, type Observable } from 'rxjs';
+import { switchMap, tap, type Observable } from 'rxjs';
 import { generateKeyBetween, TimeAgoPipe } from '@shared/utils';
 import type { Error } from '@shared/models';
 import { selectBoard, type BoardModel } from '@entities/board';
@@ -54,31 +53,27 @@ import { MatSnackBar } from '@angular/material/snack-bar';
     styleUrl: './kanban-widget.component.scss',
     providers: [KanbanService],
 })
-export class KanbanBoardWidget implements OnInit {
+export class KanbanBoardWidget {
     readonly appRoutes = inject(AppRoutes);
     boardId = input.required<number>();
-    board$: Observable<BoardModel>;
     private store = inject(Store);
     projectId = this.store.selectSignal(selectProjects.currentProjectId);
     private actions$ = inject(Actions);
     private destroyRef = inject(DestroyRef);
     private kanban = inject(KanbanService);
     private snackBar = inject(MatSnackBar);
+    board$: Observable<BoardModel | null> = toObservable(this.boardId).pipe(
+        switchMap((boardId) => this.store.select(selectBoard.byId(boardId))),
+    );
     kolumns$: Observable<KanbanColumn[]> = this.kanban.boardData();
 
     constructor() {
         effect(() => {
-            this.kanban.setBoardId(this.boardId());
+            const boardId = this.boardId();
+            this.kanban.setBoardId(boardId);
+            this.store.dispatch(actionTask.getList({ query: { boardId } }));
+            this.store.dispatch(actionsColumns.loadByBoardId({ boardId }));
         });
-    }
-
-    ngOnInit() {
-        const _q = { boardId: this.boardId() };
-        this.store.dispatch(actionTask.getList({ query: _q }));
-        this.store.dispatch(actionsColumns.loadByBoardId(_q));
-        this.board$ = this.store
-            .select(selectBoard.byId(_q.boardId))
-            .pipe(filter((board) => board !== null));
 
         this.actions$
             .pipe(

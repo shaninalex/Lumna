@@ -300,4 +300,44 @@ describe('KanbanBoardWidget', () => {
             );
         expect(dragActions.length).toBeGreaterThanOrEqual(5);
     });
+
+    it('reloads board title, columns, and tasks when switching boardId on the same instance', async () => {
+        seedBoard1();
+        store.dispatch(actionBoard.setList({ boards: [makeBoard({ id: 2, title: 'Board Beta' })] }));
+        store.dispatch(
+            actionsColumns.loadByBoardIdSuccess({
+                columns: [makeColumn({ id: 200, boardId: 2, title: 'Backlog', position: 'a0' })],
+            }),
+        );
+        store.dispatch(
+            actionTask.getListSuccess({
+                tasks: [makeTask({ id: 20, boardId: 2, columnId: 200, title: 'Beta Task', position: 'a0' })],
+            }),
+        );
+
+        const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+        const fixture = TestBed.createComponent(KanbanBoardWidget);
+        fixture.componentRef.setInput('boardId', 1);
+        await fixture.whenStable();
+
+        expect(fixture.nativeElement.querySelector('h2')?.textContent?.trim()).toBe('Board Alpha');
+        expect(getColumnTasks(fixture.nativeElement)).toEqual([['Task 1', 'Task 2'], ['Task 3']]);
+
+        dispatchSpy.mockClear();
+
+        // Switch boardId on the reused component instance.
+        fixture.componentRef.setInput('boardId', 2);
+        await fixture.whenStable();
+
+        expect(dispatchSpy).toHaveBeenCalledWith(actionTask.getList({ query: { boardId: 2 } }));
+        expect(dispatchSpy).toHaveBeenCalledWith(actionsColumns.loadByBoardId({ boardId: 2 }));
+        expect(fixture.nativeElement.querySelector('h2')?.textContent?.trim()).toBe('Board Beta');
+        expect(
+            Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.column-title')).map((el) =>
+                el.textContent?.trim(),
+            ),
+        ).toEqual(['Backlog']);
+        expect(getColumnTasks(fixture.nativeElement)).toEqual([['Beta Task']]);
+    });
 });
