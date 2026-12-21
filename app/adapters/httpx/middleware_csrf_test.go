@@ -19,7 +19,7 @@ func newProtectedEngine(t *testing.T) *gin.Engine {
 	r.GET("/api/v1/thing", ok)
 	r.POST("/api/v1/thing", ok)
 	r.DELETE("/api/v1/thing", ok)
-	r.POST("/setup", ok)
+	r.POST("/invitation/password", ok)
 	return r
 }
 
@@ -47,7 +47,7 @@ func TestCrossOriginMiddleware(t *testing.T) {
 			headers: map[string]string{"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.com"}, wantStatus: http.StatusForbidden,
 		},
 		{
-			name: "cross-site form to /setup is rejected", method: http.MethodPost, path: "/setup",
+			name: "cross-site form to /invitation/password is rejected", method: http.MethodPost, path: "/invitation/password",
 			contentType: "application/x-www-form-urlencoded", body: `a=b`,
 			headers: map[string]string{"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.com"}, wantStatus: http.StatusForbidden,
 		},
@@ -56,7 +56,7 @@ func TestCrossOriginMiddleware(t *testing.T) {
 			headers: map[string]string{"Origin": "https://evil.com"}, wantStatus: http.StatusForbidden,
 		},
 		{
-			name: "same-origin form to /setup passes", method: http.MethodPost, path: "/setup",
+			name: "same-origin form to /invitation/password passes", method: http.MethodPost, path: "/invitation/password",
 			contentType: "application/x-www-form-urlencoded", body: `a=b`,
 			headers: map[string]string{"Sec-Fetch-Site": "same-origin", "Origin": "https://" + host}, wantStatus: http.StatusOK,
 		},

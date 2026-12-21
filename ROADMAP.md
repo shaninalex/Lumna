@@ -56,7 +56,7 @@ See also: [Epic #41](https://gitlab.com/shaninalex/lumna/-/issues/41),
 - [ ] Config, bootstrap and CLI lifecycle: lazy app init, clean shutdown, proper exit codes (#34, #35)
 - [ ] API design and OpenAPI as the single source of truth (#37)
 - [ ] Naming conventions, dead code, lint debt (#36, #38, #49, ~~#50~~)
-- [ ] Module fixes: invitations (#25), workspace ownership (#26), tracker (#27), notifications (#28), `/setup` race (#33), secrets in logs (#40)
+- [ ] Module fixes: invitations (#25), workspace ownership (#26), tracker (#27), notifications (#28), ~~#33~~, secrets in logs (#40)
 - [ ] Frontend fixes: WebSocket handling (#43), store (#45), effects (#46), components (#47), ~~contract mismatches (#48)~~, tooling & testing setup (#51)
 
 ### 1.3 Transactional Outbox & Event Broker (RabbitMQ)
@@ -77,7 +77,7 @@ See [docs/events-and-outbox.md](docs/events-and-outbox.md).
   - Bus pipeline, transactions, and outbox delivery/rollback guarantees
   - Repository round-trip tests and migration up/down/up checks
   - Command handler & HTTP API contract tests
-- [ ] End-to-end backend flows: setup → login → workspace → invite → project → board → task
+- [ ] End-to-end backend flows: CLI init → login → workspace → invite → project → board → task
 - [ ] Frontend unit tests (Vitest) for reducers, effects, auth interceptor, and critical components (#51)
 
 ### 1.5 Database & distribution architecture decision
@@ -220,7 +220,7 @@ See also: [docs/cli.md](docs/cli.md), [docs/docs-site.md](docs/docs-site.md),
 ### 5.2 Design system & UI polish
 - [ ] Finish retiring legacy Bootstrap utility remnants (`resources/assets/css/styles.css` and compatibility classes) in favor of a unified token-based SCSS + Angular Material design system
 - [ ] Design tokens (colors, spacing, typography), polished light & dark themes, consistent empty/loading/error states
-- [ ] UX review of core flows: onboarding/setup, boards, backlog & sprints, task detail, comments, attachments, settings
+- [ ] UX review of core flows: onboarding, boards, backlog & sprints, task detail, comments, attachments, settings
 - [ ] Accessibility: keyboard navigation & shortcuts, focus management, contrast, ARIA labels
 - [ ] Responsive layout for tablets and phones
 - [ ] Realtime collaboration on boards, tables, and task details without reload

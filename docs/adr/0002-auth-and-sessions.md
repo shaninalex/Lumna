@@ -136,8 +136,8 @@ authentication.
 
 ### 5. Identity, Passwords & Sensitive Actions
 - **Password hashing & policy:** Migrate to **Argon2id** and enforce NIST SP 800-63B length-based
-  password rules inside the `identity` domain across every entrypoint (API, `/setup`, `/invitation`,
-  CLI). Equalize login timing and avoid account-existence/active-status leaks
+  password rules inside the `identity` domain across every entrypoint (API, `/invitation`, CLI).
+  Equalize login timing and avoid account-existence/active-status leaks
   ([#22](https://gitlab.com/shaninalex/lumna/-/issues/22)).
 - **Re-authentication (`sudo_until`):** Password change and account deletion require verifying the
   current password (or an active `sudo_until` window). Account deletion also enforces workspace

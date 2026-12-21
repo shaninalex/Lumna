@@ -20,11 +20,6 @@ func RegisterWebRoutes(
 	cookies := httpx.CookieConfig{Secure: cfg.SecureCookies()}
 	authLimit := httpx.NewRateLimiter(httpx.RateLimitConfig{}).Middleware()
 
-	if cfg.SetupEnabled() {
-		router.GET("/setup", setupIdentityMiddleware(resolve), handleSetup())
-		router.POST("/setup", authLimit, setupIdentityMiddleware(resolve), handleSetupSubmit(resolve))
-	}
-
 	if cfg.EmbedSPA() {
 		RegisterSPA(cfg, router)
 	}

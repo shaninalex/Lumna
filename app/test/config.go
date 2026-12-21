@@ -32,8 +32,6 @@ func (m MockConfig) StringSlice(param string) []string { return cast.ToStringSli
 
 func (m MockConfig) AuthSecret() string { return m.String("secret_key") }
 
-func (m MockConfig) SetupEnabled() bool { return m.Bool("serve.setup") }
-
 func (m MockConfig) SecureCookies() bool { return m.Bool("serve.secure_cookies") }
 
 func (m MockConfig) EmbedSPA() bool { return m.Bool("serve.embed_spa") }
