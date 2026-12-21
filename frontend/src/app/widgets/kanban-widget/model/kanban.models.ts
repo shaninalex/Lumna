@@ -6,20 +6,20 @@ export type KanbanColumn = ColumnModel & { tasks: KanbanCard[] };
 export type KanbanCard = TaskModel; // & { column: number; position: number };
 
 export interface KanbanMoveTask {
-    task_id: number
-    position: string
-    board_id: number
+    taskId: number;
+    position: string;
+    boardId: number;
 }
 
 export interface KanbanTransferTask {
-    task_id: number
-    board_id: number
-    column_id: number
-    position: string
+    taskId: number;
+    boardId: number;
+    columnId: number;
+    position: string;
 }
 
 export interface KanbanMoveColumn {
-    board_id: number
-    column_id: number
-    position: string
+    boardId: number;
+    columnId: number;
+    position: string;
 }

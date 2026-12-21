@@ -59,8 +59,8 @@ export class KanbanService implements OnDestroy {
         const position = this.calculatePosition(data, event.currentIndex);
         this.store.dispatch(actionKanban.dropColumn({
             event: {
-                board_id: boardId,
-                column_id: event.item.data.id,
+                boardId,
+                columnId: event.item.data.id,
                 position: position,
             }
         }));
@@ -71,8 +71,8 @@ export class KanbanService implements OnDestroy {
         const position = this.calculatePosition(event.container.data, event.currentIndex);
         this.store.dispatch(actionKanban.moveTask({
             event: {
-                board_id: boardId,
-                task_id: event.item.data.id,
+                boardId,
+                taskId: event.item.data.id,
                 position: position,
             },
         }));
@@ -86,9 +86,9 @@ export class KanbanService implements OnDestroy {
         const position = this.calculatePosition(event.container.data, event.currentIndex);
         this.store.dispatch(actionKanban.transferTask({
             event: {
-                task_id: card.id,
-                board_id: boardId,
-                column_id: column.id,
+                taskId: card.id,
+                boardId,
+                columnId: column.id,
                 position: position,
             }
         }));
