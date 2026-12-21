@@ -53,12 +53,12 @@ export class WorkspaceCreateFeature {
                 filter((user) => user !== null),
             )
             .subscribe((user) => {
-                this.wspFormModel().email = user.email;
+                this.wspFormModel.update((model) => ({ ...model, email: user.email }));
             });
     }
 
     onSubmit(event: Event): void {
         event.preventDefault();
-        this.store.dispatch(actionWorkspace.create({ data: this.wspFormModel() }));
+        this.store.dispatch(actionWorkspace.create({ data: { ...this.wspFormModel() } }));
     }
 }

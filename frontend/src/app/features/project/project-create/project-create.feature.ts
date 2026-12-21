@@ -48,7 +48,9 @@ export class ProjectCreateFeature {
             .pipe(
                 takeUntilDestroyed(this.destroyRef),
                 filter((wp) => wp !== null),
-                tap((wp) => (this.pFormModel().workspaceId = wp.id)),
+                tap((wp) =>
+                    this.pFormModel.update((model) => ({ ...model, workspaceId: wp.id })),
+                ),
             )
             .subscribe();
 
@@ -73,6 +75,6 @@ export class ProjectCreateFeature {
 
     onSubmit(event: Event): void {
         event.preventDefault();
-        this.store.dispatch(actionProject.create({payload: this.pFormModel()}));
+        this.store.dispatch(actionProject.create({ payload: { ...this.pFormModel() } }));
     }
 }

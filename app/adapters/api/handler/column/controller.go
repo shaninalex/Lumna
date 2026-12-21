@@ -107,9 +107,14 @@ func handleDelete(resolve core.Resolve) gin.HandlerFunc {
 			return
 		}
 
+		tasks := commandResponse.DeletedTasks
+		if tasks == nil {
+			tasks = []int{}
+		}
+
 		httpx.Success(c, columnDeleteResponseDto{
 			Id:    commandResponse.StageId,
-			Tasks: commandResponse.DeletedTasks,
+			Tasks: tasks,
 		}, "Stage deleted")
 	}
 }

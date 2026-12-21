@@ -44,5 +44,6 @@ export const taskReducer = createReducer(
 
         return taskAdapter.updateOne({id: action.taskId, changes: {assignees: [...assignees]}}, state);
     }),
-    on(actionTask.deleteTaskSuccess, (state, {taskId}) => taskAdapter.removeOne(taskId, state))
+    on(actionTask.deleteTaskSuccess, (state, {taskId}) => taskAdapter.removeOne(taskId, state)),
+    on(actionTask.deleteTaskBatch, (state, {tasks}) => taskAdapter.removeMany(tasks, state)),
 );

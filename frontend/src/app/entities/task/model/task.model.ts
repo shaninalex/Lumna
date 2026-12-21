@@ -25,14 +25,14 @@ export interface TaskCreateModel {
     dueTo?: Date;
 }
 
-export const taskCreateModelDefault: TaskCreateModel = {
+export const taskCreateModelDefault: Readonly<TaskCreateModel> = Object.freeze({
     title: '',
     body: '',
     projectId: 0,
     position: '',
     columnId: 0,
     boardId: 0,
-}
+});
 
 export interface TaskListQueryModel {
     boardId: number;

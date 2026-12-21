@@ -11,6 +11,7 @@ import { actionsColumns, ColumnModel, statusReducer } from '@entities/column';
 import { memberReducer } from '@entities/member';
 import { projectReducer } from '@entities/project';
 import { actionTask, TaskModel, taskReducer } from '@entities/task';
+import { workspaceReducer } from '@entities/workspace';
 import { actionKanban } from './model/kanban.actions';
 import type { KanbanCard, KanbanColumn } from './model/kanban.models';
 import { KanbanBoardWidget } from './kanban-widget.component';
@@ -97,6 +98,7 @@ describe('KanbanBoardWidget', () => {
                     task: taskReducer,
                     project: projectReducer,
                     member: memberReducer,
+                    workspace: workspaceReducer,
                 }),
                 { provide: Actions, useValue: new Actions(actions$) },
                 { provide: MatSnackBar, useValue: { open: snackBarOpenSpy } },

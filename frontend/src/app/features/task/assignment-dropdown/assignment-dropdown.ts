@@ -1,8 +1,9 @@
-import { Component, inject, Input } from '@angular/core';
+import { Component, computed, inject, Input } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { actionTask } from '@entities/task/model/task.actions';
 import { TaskModel } from '@entities/task/model';
 import { Member, selectMember } from '@entities/member';
+import { selectWorkspaces } from '@entities/workspace';
 import { FormsModule } from '@angular/forms';
 import { MatIconButton } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -60,7 +61,17 @@ export class AssignmentDropdown {
     search: string = ''
 
     private store = inject(Store);
-    readonly members = this.store.selectSignal(selectMember.all)
+    private readonly allMembers = this.store.selectSignal(selectMember.all);
+    private readonly currentWorkspaceId = this.store.selectSignal(
+        selectWorkspaces.currentWorkspaceId,
+    );
+    readonly members = computed(() => {
+        const workspaceId = this.currentWorkspaceId();
+        if (workspaceId === null) {
+            return [];
+        }
+        return this.allMembers().filter((m) => m.workspaceId === workspaceId);
+    });
 
     printMembers(): Member[] {
         if (this.search === "") return this.members()
