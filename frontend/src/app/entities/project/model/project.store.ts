@@ -32,4 +32,5 @@ export const projectReducer = createReducer(
         const current = state.entities[state.currentId];
         return current && current.workspaceId === id ? state : { ...state, currentId: null };
     }),
+    on(actionProject.patchSuccessful, (state, { data }) => projectsAdapter.updateOne({id: data.id, changes: {...data}}, state))
 );
