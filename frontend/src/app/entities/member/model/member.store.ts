@@ -10,11 +10,6 @@ export const memberAdapter = createEntityAdapter<Member>({
 const initialState = memberAdapter.getInitialState();
 export const memberReducer = createReducer(
     initialState,
-    on(actionMember.setList, (state, { workspaceId, members }) =>
-        memberAdapter.upsertMany(
-            members,
-            memberAdapter.removeMany((m) => m.workspaceId === workspaceId, state),
-        ),
-    ),
+    on(actionMember.setList, (state, { members }) => memberAdapter.setAll(members, state)),
     on(actionMember.removeMemberSuccess, (state, { memberId }) => memberAdapter.removeOne(memberId, state)),
 );

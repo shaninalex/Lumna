@@ -17,7 +17,7 @@ export class MemberEffects {
             exhaustMap((action) =>
                 this.listApi
                     .list(action.workspaceId)
-                    .pipe(switchMap((members) => of(actionMember.setList({ workspaceId: action.workspaceId, members })))),
+                    .pipe(switchMap((members) => of(actionMember.setList({ members })))),
             ),
         ),
     );
