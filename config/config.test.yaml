@@ -2,7 +2,6 @@ env: testing
 
 serve:
   port: 8000
-  setup: true
   # false only for plain-http local development
   secure_cookies: false
 

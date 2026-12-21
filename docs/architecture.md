@@ -20,7 +20,7 @@ app/
 │   └── notifications/
 ├── adapters/      # Entrypoints that talk ONLY to module contracts
 │   ├── api/       # JSON REST API
-│   ├── web/       # Server-rendered pages (/setup, /invitation) + embedded SPA handler
+│   ├── web/       # Server-rendered pages (/invitation) + embedded SPA handler
 │   ├── ws/        # WebSocket realtime endpoint
 │   ├── httpx/     # Shared HTTP middleware (auth, CSRF, cookies, logging, error mapping)
 │   └── cli/       # Cobra CLI commands

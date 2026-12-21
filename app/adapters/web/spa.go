@@ -159,7 +159,7 @@ func rewriteAssetURLs(page []byte, origin string) []byte {
 }
 
 func isBackendPath(path string) bool {
-	for _, prefix := range []string{"/api/", "/ws/", "/assets/", "/api-docs/", "/invitation/", "/setup/"} {
+	for _, prefix := range []string{"/api/", "/ws/", "/assets/", "/api-docs/", "/invitation/"} {
 		if path == strings.TrimSuffix(prefix, "/") || strings.HasPrefix(path, prefix) {
 			return true
 		}

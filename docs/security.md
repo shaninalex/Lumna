@@ -27,8 +27,8 @@ See [ADR-0002: Authentication & Session Management](adr/0002-auth-and-sessions.m
 Lumna uses **browser session authentication only**.
 
 - **Password hashing & policy:** Argon2id with constant-time verification and NIST SP 800-63B
-  length rules enforced in the `identity` domain across all entrypoints (API, `/setup`,
-  `/invitation`, CLI); prevent login account enumeration ([#22](https://gitlab.com/shaninalex/lumna/-/issues/22)).
+  length rules enforced in the `identity` domain across all entrypoints (API, `/invitation`,
+  CLI); prevent login account enumeration ([#22](https://gitlab.com/shaninalex/lumna/-/issues/22)).
 - **Stateful opaque browser sessions ([#20](https://gitlab.com/shaninalex/lumna/-/issues/20)):**
   - Single `HttpOnly`, `SameSite=Lax`, `Path=/` cookie (`__Host-lumna_session` when `Secure: true`),
     backed by a `sessions` table. No access/refresh JWT pair for browser sessions.
@@ -69,7 +69,7 @@ Lumna uses **browser session authentication only**.
 - Strict CORS allowlist (no wildcard `*` with credentials).
 - Security headers: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `HSTS` (when TLS).
-- Rate limiting on `/auth/login`, `/setup`, invitations, and file uploads.
+- Rate limiting on `/auth/login`, invitations, and file uploads.
 
 ### 4. Attachments & User Content (XSS / Path Traversal)
 - **Rich text & Markdown (descriptions, comments):** sanitize HTML strictly (allowlist tags and
@@ -88,7 +88,6 @@ Lumna uses **browser session authentication only**.
   database DSNs ([#40](https://gitlab.com/shaninalex/lumna/-/issues/40)); wrap sensitive fields in `secure.Secret`.
 - Encrypt stored third-party OAuth tokens (e.g. Google Calendar refresh tokens) at rest using
   AEAD (`AES-256-GCM` or `XChaCha20-Poly1305`) with key rotation support.
-- Protect `/setup` against race conditions and permanently disable it once initial setup completes ([#33](https://gitlab.com/shaninalex/lumna/-/issues/33)).
 
 ---
 

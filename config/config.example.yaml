@@ -2,7 +2,6 @@ env: dev
 
 serve:
   port: 8000
-  setup: true
   # serve the Angular app on this port; with env=dev the page loads its
   # bundle from the Angular dev server when it runs, else the embedded build
   embed_spa: true

@@ -80,8 +80,8 @@ yarn --cwd=./frontend install
 make run_frontend
 ```
 
-For fresh installs without `make init`, open `http://localhost:8000/setup` to configure your
-initial workspace and administrator account.
+For fresh installs without `make init`, provision the initial administrator account, workspace,
+project, and board via the CLI (see the `init` target in `Makefile` and [docs/cli.md](docs/cli.md)).
 
 To catch outgoing development emails locally:
 ```bash
