@@ -303,7 +303,14 @@ describe('KanbanBoardWidget', () => {
 
     it('reloads board title, columns, and tasks when switching boardId on the same instance', async () => {
         seedBoard1();
-        store.dispatch(actionBoard.setList({ boards: [makeBoard({ id: 2, title: 'Board Beta' })] }));
+        store.dispatch(
+            actionBoard.setList({
+                boards: [
+                    makeBoard({ id: 1, title: 'Board Alpha' }),
+                    makeBoard({ id: 2, title: 'Board Beta' }),
+                ],
+            }),
+        );
         store.dispatch(
             actionsColumns.loadByBoardIdSuccess({
                 columns: [makeColumn({ id: 200, boardId: 2, title: 'Backlog', position: 'a0' })],

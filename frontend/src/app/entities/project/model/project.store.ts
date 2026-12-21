@@ -15,7 +15,7 @@ export const initialState: ProjectState = projectsAdapter.getInitialState({
 
 export const projectReducer = createReducer(
     initialState,
-    on(actionProject.setList, (state, action) => projectsAdapter.addMany(action.projects, state)),
+    on(actionProject.setList, (state, action) => projectsAdapter.setAll(action.projects, state)),
     on(actionProject.createSuccessful, (state, action) => projectsAdapter.upsertOne(action.project, state)),
     on(actionProject.deleteSuccessful, (state, action) =>
         projectsAdapter.removeOne(action.projectId, {

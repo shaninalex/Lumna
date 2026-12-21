@@ -10,6 +10,6 @@ const initialState = boardAdapter.getInitialState();
 
 export const boardReducer = createReducer(
     initialState,
-    on(actionBoard.setList, (state, { boards }) => boardAdapter.addMany(boards, state)),
+    on(actionBoard.setList, (state, { boards }) => boardAdapter.setAll(boards, state)),
     on(actionBoard.createSuccess, (state, { board }) => boardAdapter.upsertOne(board, state)),
 );
