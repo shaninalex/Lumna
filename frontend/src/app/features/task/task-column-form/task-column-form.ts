@@ -37,7 +37,9 @@ export class TaskColumnForm implements OnInit {
     nextPosition = input.required<string>();
 
     visible = signal(false);
-    taskEditFormModel: WritableSignal<TaskCreateModel> = signal<TaskCreateModel>(taskCreateModelDefault);
+    taskEditFormModel: WritableSignal<TaskCreateModel> = signal<TaskCreateModel>({
+        ...taskCreateModelDefault,
+    });
     taskEditForm = form(this.taskEditFormModel);
     private actions$ = inject(Actions);
     private destroyRef = inject(DestroyRef);
@@ -46,16 +48,20 @@ export class TaskColumnForm implements OnInit {
 
     submit(event: Event) {
         event.preventDefault();
-        const pr = this.projectId()
-        if (!pr) { return }
-        const data = this.taskEditFormModel()
-        data.position = this.nextPosition()
-        data.projectId = pr;
-        data.columnId = this.columnId()
-        data.boardId = this.boardId()
-        this.store.dispatch(actionTask.create({data}));
+        const pr = this.projectId();
+        if (!pr) {
+            return;
+        }
+        const data: TaskCreateModel = {
+            ...this.taskEditFormModel(),
+            position: this.nextPosition(),
+            projectId: pr,
+            columnId: this.columnId(),
+            boardId: this.boardId(),
+        };
+        this.store.dispatch(actionTask.create({ data }));
         this.taskEditForm().reset();
-        this.taskEditFormModel.set(taskCreateModelDefault);
+        this.taskEditFormModel.set({ ...taskCreateModelDefault });
     }
 
     ngOnInit() {
@@ -65,7 +71,7 @@ export class TaskColumnForm implements OnInit {
             tap(action => {
                 this.visible.set(this.position() === action.position && this.columnId() === action.columnId);
                 this.taskEditForm().reset();
-                this.taskEditFormModel.set(taskCreateModelDefault)
+                this.taskEditFormModel.set({ ...taskCreateModelDefault });
             })
         ).subscribe();
     }

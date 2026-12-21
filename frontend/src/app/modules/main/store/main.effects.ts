@@ -61,12 +61,12 @@ export class MainEffects {
         ),
     );
 
-    deleteTasksAfterColumnDelete$ = createEffect(() => 
+    deleteTasksAfterColumnDelete$ = createEffect(() =>
         this.actions$.pipe(
             ofType(actionsColumns.deleteStageSuccess),
             map((action) => action.data.tasks),
-            filter((tasks) => tasks.length > 0),
+            filter((tasks): tasks is number[] => Array.isArray(tasks) && tasks.length > 0),
             map((tasks) => actionTask.deleteTaskBatch({ tasks })),
-        )
+        ),
     );
 }

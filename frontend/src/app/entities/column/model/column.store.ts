@@ -21,9 +21,21 @@ const initialState: ColumnState = stageAdapter.getInitialState({
 
 export const statusReducer = createReducer(
     initialState,
-    on(actionsColumns.createSuccess, (state, action) => stageAdapter.addOne(action.column, state)),
+    on(
+        actionsColumns.loadByBoardId,
+        actionsColumns.create,
+        actionsColumns.deleteStage,
+        (state) => ({
+            ...state,
+            loading: true,
+            errors: [],
+        }),
+    ),
+    on(actionsColumns.createSuccess, (state, action) =>
+        stageAdapter.addOne(action.column, { ...state, loading: false, errors: [] }),
+    ),
     on(actionsColumns.loadByBoardIdSuccess, (state, action) =>
-        stageAdapter.upsertMany(action.columns, state),
+        stageAdapter.upsertMany(action.columns, { ...state, loading: false, errors: [] }),
     ),
     on(
         actionsColumns.loadByBoardIdFailed,
@@ -32,8 +44,11 @@ export const statusReducer = createReducer(
         actionsColumns.deleteStageFailed,
         (state, action) => ({
             ...state,
+            loading: false,
             errors: action.errors,
         }),
     ),
-    on(actionsColumns.deleteStageSuccess, (state, { data }) => stageAdapter.removeOne(data.id, state)),
+    on(actionsColumns.deleteStageSuccess, (state, { data }) =>
+        stageAdapter.removeOne(data.id, { ...state, loading: false, errors: [] }),
+    ),
 );
