@@ -17,7 +17,7 @@ export class MemberEffects {
             exhaustMap((action) =>
                 this.listApi
                     .list(action.workspaceId)
-                    .pipe(switchMap((members) => of(actionMember.setList({ members })))),
+                    .pipe(switchMap((members) => of(actionMember.setList({ workspaceId: action.workspaceId, members })))),
             ),
         ),
     );
@@ -26,8 +26,8 @@ export class MemberEffects {
         this.actions$.pipe(
             ofType(actionMember.removeMember),
             exhaustMap((action) =>
-                this.listApi.removeMember(action.workspaceId, action.identityId).pipe(
-                    switchMap(() => of(actionMember.removeMemberSuccess({ workspaceId: action.workspaceId, identityId: action.identityId }))),
+                this.listApi.removeMember(action.workspaceId, action.memberId).pipe(
+                    switchMap(() => of(actionMember.removeMemberSuccess({ workspaceId: action.workspaceId, memberId: action.memberId }))),
                     catchError((err: HttpErrorResponse) =>
                         of(actionMember.removeMemberFailed({errors: fromErrorResponse(err)}))
                     )

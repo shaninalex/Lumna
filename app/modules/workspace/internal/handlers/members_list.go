@@ -39,7 +39,8 @@ func (s *MembersList) Handle(ctx context.Context, cmd contract.MembersList) ([]c
 	members := make([]contract.MemberView, len(iws))
 	for i, iw := range iws {
 		member := contract.MemberView{
-			ID:          iw.IdentityID,
+			ID:          iw.ID,
+			IdentityID:  iw.IdentityID,
 			Role:        iw.Role,
 			DateJoined:  iw.CreatedAt,
 			WorkspaceId: iw.WorkspaceID,

@@ -30,8 +30,9 @@ func toDomainWorkspace(w workspaceRecord) domain.Workspace {
 }
 
 type identityWorkspaceRecord struct {
-	IdentityID  int       `gorm:"primaryKey"`
-	WorkspaceID int       `gorm:"primaryKey"`
+	ID          int       `gorm:"primaryKey;autoIncrement"`
+	IdentityID  int       `gorm:"column:identity_id;not null;uniqueIndex:uni_identity_workspaces_identity_workspace"`
+	WorkspaceID int       `gorm:"column:workspace_id;not null;uniqueIndex:uni_identity_workspaces_identity_workspace"`
 	CreatedAt   time.Time `gorm:"column:created_at;autoCreateTime"`
 	Role        string    `gorm:"column:role;not null"`
 }

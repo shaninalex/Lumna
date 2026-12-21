@@ -35,7 +35,7 @@ import { MatMenuModule } from '@angular/material/menu';
                 </mat-form-field>
             </div>
             @for (member of printMembers(); track member.id) {
-                <button mat-menu-item type="button" (click)="assign(task.id, member.id)">
+                <button mat-menu-item type="button" (click)="assign(task.id, member.identityId)">
                     <img src="images/7.png" alt="" class="rounded-circle avatar me-2"/>
                     <span>{{ member.fullName }}</span>
                 </button>

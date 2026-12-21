@@ -33,8 +33,7 @@ run:
 	go run app/main.go\
  		--config=./config/config.yaml\
  		 serve\
- 		 --email-queue\
- 		 --refresh-tokens-cleaner
+ 		 --email-queue
 
 run_frontend:
 	yarn --cwd=./frontend start

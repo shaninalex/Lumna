@@ -48,7 +48,7 @@ import { RemoveMemberButtonFeature } from '@features/user';
                     <th mat-header-cell *matHeaderCellDef></th>
                     <td mat-cell *matCellDef="let member" class="text-end">
                         <lu-remove-member-button
-                            [identityId]="member.id"
+                            [memberId]="member.id"
                             [workspaceId]="member.workspaceId"
                         />
                     </td>

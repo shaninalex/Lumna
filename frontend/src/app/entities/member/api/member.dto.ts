@@ -2,6 +2,7 @@ import { Member } from '@entities/member/model/member.model';
 
 export interface memberDTO {
     id: number;
+    identity_id: number;
     workspace_id: number;
     email: string;
     full_name: string;
@@ -13,6 +14,7 @@ export interface memberDTO {
 export function toMemberModel(m: memberDTO): Member {
     return {
         id: m.id,
+        identityId: m.identity_id,
         workspaceId: m.workspace_id,
         email: m.email,
         fullName: m.full_name,

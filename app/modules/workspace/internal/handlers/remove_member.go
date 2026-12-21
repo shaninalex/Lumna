@@ -18,7 +18,7 @@ func NewRemoveMember(identityWorkspaceRepo domain.IdentityWorkspaceRepo) *Remove
 }
 
 func (s *RemoveMember) Handle(ctx context.Context, cmd contract.RemoveMember) (bool, error) {
-	if err := s.identityWorkspaceRepo.Delete(ctx, cmd.IdentityId, cmd.WorkspaceID); err != nil {
+	if err := s.identityWorkspaceRepo.Delete(ctx, cmd.MemberID, cmd.WorkspaceID); err != nil {
 		return false, err
 	}
 	return true, nil

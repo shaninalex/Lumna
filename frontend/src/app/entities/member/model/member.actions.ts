@@ -6,10 +6,10 @@ export const actionMember = createActionGroup({
     source: 'Member',
     events: {
         getList: props<{ workspaceId: number }>(),
-        setList: props<{ members: Member[] }>(),
+        setList: props<{ workspaceId: number; members: Member[] }>(),
 
-        removeMember: props<{ workspaceId: number, identityId: number }>(),
+        removeMember: props<{ workspaceId: number; memberId: number }>(),
         removeMemberFailed: props<{ errors: Error[] }>(),
-        removeMemberSuccess: props<{ workspaceId: number, identityId: number }>(),
+        removeMemberSuccess: props<{ workspaceId: number; memberId: number }>(),
     },
 });
