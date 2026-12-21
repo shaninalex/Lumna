@@ -97,7 +97,7 @@ func ExecRemoveWorkspace(ctx context.Context, a *core.App, cmd RemoveWorkspace) 
 }
 
 type RemoveMember struct {
-	IdentityId  int
+	MemberID    int
 	WorkspaceID int
 }
 

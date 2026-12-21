@@ -16,13 +16,9 @@ export class MemberApi {
             .pipe(map((res) => toMemberModels(res.data)));
     }
 
-    removeMember(workspaceId: number, identityId: number): Observable<void> {
-        const data = {
-            workspace_id: workspaceId,
-            identity_id: identityId,
-        }
+    removeMember(workspaceId: number, memberId: number): Observable<void> {
         return this.http
-            .post<APIResponse<void>>(`/api/v1/workspaces/${workspaceId}/members/remove`, data, {withCredentials: true})
+            .delete<APIResponse<void>>(`/api/v1/workspaces/${workspaceId}/members/${memberId}`, {withCredentials: true})
             .pipe(map((response) => response.data));
     }
 }

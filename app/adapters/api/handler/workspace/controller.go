@@ -12,7 +12,7 @@ func Register(resolve core.Resolve, router *gin.RouterGroup) {
 	router.GET("", handleWorkspaceList(resolve))
 	router.POST("", handleCreateWorkspace(resolve))
 	router.GET(":workspace_id/members", handleWorkspaceMembers(resolve))
-	router.POST(":workspace_id/members/remove", handleWorkspaceMembersRemove(resolve))
+	router.DELETE(":workspace_id/members/:member_id", handleWorkspaceMembersRemove(resolve))
 	router.POST(":workspace_id/invitations", handleCreateInvitation(resolve))
 	router.GET(":workspace_id/invitations", handleInvitationsList(resolve))
 	router.DELETE(":workspace_id", handleWorkspaceDelete(resolve))
@@ -204,14 +204,19 @@ func handleWorkspaceDelete(resolve core.Resolve) gin.HandlerFunc {
 
 func handleWorkspaceMembersRemove(resolve core.Resolve) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		data, err := httpx.BindPayload(c, removeMemberDTO{})
+		workspaceID, err := httpx.GetParamInt(c, "workspace_id")
+		if err != nil {
+			httpx.Fail(c, err)
+			return
+		}
+		memberID, err := httpx.GetParamInt(c, "member_id")
 		if err != nil {
 			httpx.Fail(c, err)
 			return
 		}
 		_, err = contract.ExecRemoveMember(c.Request.Context(), resolve(), contract.RemoveMember{
-			IdentityId:  data.IdentityID,
-			WorkspaceID: data.WorkspaceID,
+			MemberID:    memberID,
+			WorkspaceID: workspaceID,
 		})
 		if err != nil {
 			httpx.Fail(c, err)

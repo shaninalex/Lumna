@@ -10,9 +10,11 @@ export const memberAdapter = createEntityAdapter<Member>({
 const initialState = memberAdapter.getInitialState();
 export const memberReducer = createReducer(
     initialState,
-    on(actionMember.setList, (state, { members }) => memberAdapter.addMany(members, state)),
-
-    // IMPORTANT: if state will contain identityID from another workspace - this command remove first match, not the correct one.
-    // TO fix - Member state should identify members by pair identityId+workspaceId, not just identityId
-    on(actionMember.removeMemberSuccess, (state, { identityId }) => memberAdapter.removeOne(identityId, state))
+    on(actionMember.setList, (state, { workspaceId, members }) =>
+        memberAdapter.upsertMany(
+            members,
+            memberAdapter.removeMany((m) => m.workspaceId === workspaceId, state),
+        ),
+    ),
+    on(actionMember.removeMemberSuccess, (state, { memberId }) => memberAdapter.removeOne(memberId, state)),
 );

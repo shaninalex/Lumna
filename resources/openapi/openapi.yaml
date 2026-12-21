@@ -497,22 +497,18 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /api/v1/workspaces/{workspace_id}/members/remove:
+  /api/v1/workspaces/{workspace_id}/members/{member_id}:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
-    post:
+      - name: member_id
+        in: path
+        required: true
+        schema:
+          type: integer
+    delete:
       tags: [members]
       summary: Remove a member from a workspace
-      description: |
-        The handler reads `workspace_id` from the **body**; the path parameter is
-        not used.
       operationId: removeWorkspaceMember
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MemberRemove'
       responses:
         '200':
           $ref: '#/components/responses/SuccessTrue'
@@ -1405,9 +1401,11 @@ components:
 
     Member:
       type: object
-      required: [id, email, full_name, role, date_joined, workspace_id]
+      required: [id, identity_id, email, full_name, role, date_joined, workspace_id]
       properties:
         id:
+          type: integer
+        identity_id:
           type: integer
         email:
           type: string
@@ -1421,15 +1419,6 @@ components:
         date_joined:
           type: string
           format: date-time
-        workspace_id:
-          type: integer
-
-    MemberRemove:
-      type: object
-      required: [identity_id, workspace_id]
-      properties:
-        identity_id:
-          type: integer
         workspace_id:
           type: integer
 

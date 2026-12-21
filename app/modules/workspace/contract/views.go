@@ -35,6 +35,7 @@ type InvitationView struct {
 
 type MemberView struct {
 	ID          int
+	IdentityID  int
 	Email       string
 	FullName    string
 	Image       string

@@ -18,7 +18,7 @@ export class RemoveMemberButtonFeature {
     private store = inject(Store);
     dialog = inject(MatDialog);
 
-    identityId = input.required<number>()
+    memberId = input.required<number>()
     workspaceId = input.required<number>()
 
     openConfirmationDialog(): void {
@@ -31,7 +31,7 @@ export class RemoveMemberButtonFeature {
             if (!data || !data.confirm) { return }
             this.store.dispatch(actionMember.removeMember({
                 workspaceId: this.workspaceId(),
-                identityId: this.identityId(),
+                memberId: this.memberId(),
             }))
         });
     }

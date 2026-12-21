@@ -21,6 +21,7 @@ func NewIdentityWorkspaceRepo(db *database.DB) *IdentityWorkspaceRepo {
 
 func (s *IdentityWorkspaceRepo) Save(ctx context.Context, t domain.IdentityWorkspace) (domain.IdentityWorkspace, error) {
 	record := identityWorkspaceRecord{
+		ID:          t.ID,
 		IdentityID:  t.IdentityID,
 		WorkspaceID: t.WorkspaceID,
 		CreatedAt:   t.CreatedAt,
@@ -30,10 +31,11 @@ func (s *IdentityWorkspaceRepo) Save(ctx context.Context, t domain.IdentityWorks
 		return domain.IdentityWorkspace{}, err
 	}
 	return domain.IdentityWorkspace{
+		ID:          record.ID,
 		IdentityID:  record.IdentityID,
 		WorkspaceID: record.WorkspaceID,
 		CreatedAt:   record.CreatedAt,
-		Role:        t.Role,
+		Role:        record.Role,
 	}, nil
 }
 
@@ -45,6 +47,7 @@ func (s *IdentityWorkspaceRepo) ByWorkspaceId(ctx context.Context, workspaceId i
 	identities := make([]domain.IdentityWorkspace, len(records))
 	for i, record := range records {
 		identities[i] = domain.IdentityWorkspace{
+			ID:          record.ID,
 			IdentityID:  record.IdentityID,
 			WorkspaceID: record.WorkspaceID,
 			CreatedAt:   record.CreatedAt,
@@ -54,9 +57,9 @@ func (s *IdentityWorkspaceRepo) ByWorkspaceId(ctx context.Context, workspaceId i
 	return identities, nil
 }
 
-func (s *IdentityWorkspaceRepo) Delete(ctx context.Context, identityID, workspaceID int) error {
+func (s *IdentityWorkspaceRepo) Delete(ctx context.Context, memberID, workspaceID int) error {
 	records, err := gorm.G[identityWorkspaceRecord](s.db.From(ctx)).
-		Where("identity_id = ? AND workspace_id = ?", identityID, workspaceID).
+		Where("id = ? AND workspace_id = ?", memberID, workspaceID).
 		Delete(ctx)
 	if errors.Is(err, gorm.ErrRecordNotFound) || records <= 0 {
 		return domain.ErrMemberNotFound

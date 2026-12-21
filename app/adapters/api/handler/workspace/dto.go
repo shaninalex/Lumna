@@ -79,6 +79,7 @@ func toInvitationDTO(inv contract.InvitationView) invitationDTO {
 
 type memberDTO struct {
 	ID          int       `json:"id"`
+	IdentityID  int       `json:"identity_id"`
 	Email       string    `json:"email"`
 	FullName    string    `json:"full_name"`
 	Image       string    `json:"image,omitempty"`
@@ -90,6 +91,7 @@ type memberDTO struct {
 func toMemberDTO(m contract.MemberView) memberDTO {
 	return memberDTO{
 		ID:          m.ID,
+		IdentityID:  m.IdentityID,
 		Email:       m.Email,
 		FullName:    m.FullName,
 		Image:       m.Image,
@@ -97,16 +99,4 @@ func toMemberDTO(m contract.MemberView) memberDTO {
 		DateJoined:  m.DateJoined,
 		WorkspaceId: m.WorkspaceId,
 	}
-}
-
-type removeMemberDTO struct {
-	IdentityID  int `json:"identity_id"`
-	WorkspaceID int `json:"workspace_id"`
-}
-
-func (a removeMemberDTO) Verify() error {
-	return validation.ValidateStruct(&a,
-		validation.Field(&a.IdentityID, validation.Required),
-		validation.Field(&a.WorkspaceID, validation.Required),
-	)
 }
