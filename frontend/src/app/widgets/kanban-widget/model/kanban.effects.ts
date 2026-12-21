@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, map, of } from 'rxjs';
+import { catchError, concatMap, map, of } from 'rxjs';
 import { actionKanban } from './kanban.actions';
 import { KanbanApi } from '../api';
 import { actionsColumns } from '@entities/column';
@@ -16,7 +16,7 @@ export class KanbanEffects {
     onDropColumnEffect$ = createEffect(() =>
         this.actions$.pipe(
             ofType(actionKanban.dropColumn),
-            exhaustMap((action) =>
+            concatMap((action) =>
                 this.kanbanApi.SetColumns(action.event).pipe(
                     map((column) => actionsColumns.loadByBoardIdSuccess({ columns: [column] })),
                     catchError((err: HttpErrorResponse) =>
@@ -29,30 +29,34 @@ export class KanbanEffects {
 
     onTaskMoveEffect$ = createEffect(() =>
         this.actions$.pipe(
-            ofType(actionKanban.moveTask),
-            exhaustMap((action) =>
-                this.kanbanApi.TaskAction("move_task", action.event).pipe(
+            ofType(actionKanban.moveTask, actionKanban.transferTask),
+            concatMap((action) => {
+                if (action.type === actionKanban.moveTask.type) {
+                    return this.kanbanApi.TaskAction('move_task', action.event).pipe(
+                        map((task) => actionTask.setTask({ task })),
+                        catchError((err: HttpErrorResponse) =>
+                            of(
+                                actionKanban.moveTaskFailed({
+                                    event: action.event,
+                                    errors: fromErrorResponse(err),
+                                }),
+                            ),
+                        ),
+                    );
+                }
+
+                return this.kanbanApi.TaskAction('change_stage', action.event).pipe(
                     map((task) => actionTask.setTask({ task })),
                     catchError((err: HttpErrorResponse) =>
-                        of(actionTask.getListFailed({ errors: fromErrorResponse(err) })),
+                        of(
+                            actionKanban.transferTaskFailed({
+                                event: action.event,
+                                errors: fromErrorResponse(err),
+                            }),
+                        ),
                     ),
-                ),
-            ),
-        ),
-    );
-
-
-    onTaskTransferEffect$ = createEffect(() =>
-        this.actions$.pipe(
-            ofType(actionKanban.transferTask),
-            exhaustMap((action) =>
-                this.kanbanApi.TaskAction("change_stage", action.event).pipe(
-                    map((task) => actionTask.setTask({ task })),
-                    catchError((err: HttpErrorResponse) =>
-                        of(actionTask.getListFailed({ errors: fromErrorResponse(err) })),
-                    ),
-                ),
-            ),
+                );
+            }),
         ),
     );
 }
