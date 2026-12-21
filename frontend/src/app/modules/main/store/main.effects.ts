@@ -8,6 +8,8 @@ import { actionSession } from '@core/store';
 import { actionWorkspace } from '@entities/workspace';
 import { actionProject } from '@entities/project';
 import { actionMember } from '@entities/member';
+import { actionsColumns } from '@entities/column';
+import { actionTask } from '@entities/task';
 
 @Injectable()
 export class MainEffects {
@@ -57,5 +59,14 @@ export class MainEffects {
             filter((id) => id !== null),
             map((id) => actionMember.getList({ workspaceId: id })),
         ),
+    );
+
+    deleteTasksAfterColumnDelete$ = createEffect(() => 
+        this.actions$.pipe(
+            ofType(actionsColumns.deleteStageSuccess),
+            map((action) => action.data.tasks),
+            filter((tasks) => tasks.length > 0),
+            map((tasks) => actionTask.deleteTaskBatch({ tasks })),
+        )
     );
 }
