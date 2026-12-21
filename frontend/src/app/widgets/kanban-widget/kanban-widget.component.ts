@@ -13,12 +13,14 @@ import { Store } from '@ngrx/store';
 import { actionsColumns, ColumnMenuDropdownComponent } from '@entities/column';
 import { filter, tap, type Observable } from 'rxjs';
 import { generateKeyBetween, TimeAgoPipe } from '@shared/utils';
+import type { Error } from '@shared/models';
 import { selectBoard, type BoardModel } from '@entities/board';
 import { TaskCardComponent, actionTask, AddTaskBtnComponent, AddTaskPlusBtnComponent } from '@entities/task';
 
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { CdkDrag, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import type { KanbanCard, KanbanColumn } from './model/kanban.models';
+import { actionKanban } from './model/kanban.actions';
 import { KanbanService } from './service';
 import { AppRoutes } from '@core';
 import { AssignmentDropdown, TaskColumnForm } from '@features/task';
@@ -26,6 +28,7 @@ import { ColumnDeletePromptComponent, NewColumnFormComponent } from '@features/s
 import { selectProjects } from '@entities/project';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
     selector: 'lu-kanban-board-feature',
@@ -60,6 +63,7 @@ export class KanbanBoardWidget implements OnInit {
     private actions$ = inject(Actions);
     private destroyRef = inject(DestroyRef);
     private kanban = inject(KanbanService);
+    private snackBar = inject(MatSnackBar);
     kolumns$: Observable<KanbanColumn[]> = this.kanban.boardData();
 
     constructor() {
@@ -78,11 +82,24 @@ export class KanbanBoardWidget implements OnInit {
 
         this.actions$
             .pipe(
-                ofType(actionsColumns.reorderFailed),
+                ofType(
+                    actionKanban.moveTaskFailed,
+                    actionKanban.transferTaskFailed,
+                    actionsColumns.reorderFailed,
+                ),
                 takeUntilDestroyed(this.destroyRef),
-                tap(() => this.store.dispatch(actionsColumns.loadByBoardId(_q))),
+                tap(({ errors }) => this.showError(errors)),
             )
             .subscribe();
+    }
+
+    private showError(errors: Error[]): void {
+        const message =
+            errors
+                .map((e) => e.message)
+                .filter(Boolean)
+                .join('. ') || 'Failed to save changes.';
+        this.snackBar.open(message, 'Dismiss', { duration: 5000 });
     }
 
     dropColumn(event: CdkDragDrop<KanbanColumn[]>): void {
