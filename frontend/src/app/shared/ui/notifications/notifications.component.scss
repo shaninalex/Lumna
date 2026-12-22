@@ -1,0 +1,72 @@
+.lu-notifications {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: min(420px, calc(100vw - 2rem));
+    pointer-events: none;
+}
+
+.lu-notification {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
+    border-radius: var(--mat-sys-corner-medium);
+    box-shadow: var(--mat-sys-level3);
+    font: var(--mat-sys-body-medium);
+    background-color: var(--mat-sys-surface-container-highest);
+    color: var(--mat-sys-on-surface);
+    pointer-events: auto;
+    animation: lu-notification-in 180ms ease-out;
+
+    &--error {
+        background-color: var(--mat-sys-error-container);
+        color: var(--mat-sys-on-error-container);
+    }
+
+    &--success {
+        background-color: var(--lu-success-container);
+        color: var(--lu-on-success-container);
+    }
+
+    &--warning {
+        background-color: var(--lu-warning-container);
+        color: var(--lu-on-warning-container);
+    }
+
+    &--info {
+        background-color: var(--lu-info-container);
+        color: var(--lu-on-info-container);
+    }
+}
+
+.lu-notification__icon {
+    flex-shrink: 0;
+}
+
+.lu-notification__message {
+    flex: 1 1 auto;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.lu-notification__dismiss {
+    flex-shrink: 0;
+    color: inherit;
+    --mat-icon-button-icon-color: currentColor;
+}
+
+@keyframes lu-notification-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

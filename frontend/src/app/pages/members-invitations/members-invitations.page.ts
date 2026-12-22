@@ -1,6 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Actions, ofType } from '@ngrx/effects';
+import { Component, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { filter, Observable, tap } from 'rxjs';
 import { selectWorkspaces } from '@entities/workspace';
@@ -8,10 +6,8 @@ import { switchMap } from 'rxjs/operators';
 import { actionInvitation, Invitation, selectInvitation } from '@entities/invitation';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { AppRoutes } from '@core';
-import type { Error } from '@shared/models';
 import { InviteData, MembersInvitationsDialogComponent } from './members-invitations.dialog';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
@@ -107,9 +103,6 @@ import { isAfter } from 'date-fns';
 })
 export class MembersInvitationsPage {
     readonly appRoutes = inject(AppRoutes);
-    private actions$ = inject(Actions);
-    private destroyRef = inject(DestroyRef);
-    private snackBar = inject(MatSnackBar);
     private store = inject(Store);
     private workspaceId: number;
 
@@ -121,30 +114,6 @@ export class MembersInvitationsPage {
         tap((workspaceId) => this.workspaceId = workspaceId),
         switchMap(workspaceId => this.store.select(selectInvitation.byWorkspaceId(workspaceId)))
     );
-
-    constructor() {
-        this.actions$
-            .pipe(
-                ofType(
-                    actionInvitation.getListFailed,
-                    actionInvitation.createFailed,
-                    actionInvitation.deleteFailed,
-                    actionInvitation.revokeFailed,
-                ),
-                takeUntilDestroyed(this.destroyRef),
-                tap(({ errors }) => this.showError(errors)),
-            )
-            .subscribe();
-    }
-
-    private showError(errors: Error[]): void {
-        const message =
-            errors
-                .map((e) => e.message)
-                .filter(Boolean)
-                .join('. ') || 'Invitation request failed.';
-        this.snackBar.open(message, 'Dismiss', { duration: 5000 });
-    }
 
     openInviteModal(): void {
         const dialogRef = this.dialog.open<MembersInvitationsDialogComponent, InviteData, InviteData>(MembersInvitationsDialogComponent, {
