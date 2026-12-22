@@ -7,6 +7,7 @@ export const actionBoard = createActionGroup({
     events: {
         getList: props<{ projectId: number }>(),
         setList: props<{ boards: BoardModel[] }>(),
+        getListFailed: props<{ errors: Error[] }>(),
 
         create: props<{ data: BoardPayloadModel }>(),
         createSuccess: props<{ board: BoardModel }>(),

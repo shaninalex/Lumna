@@ -2,7 +2,7 @@ import { Component, DestroyRef, inject, linkedSignal, signal } from '@angular/co
 import { MatButton } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { email, form, FormField, required } from '@angular/forms/signals';
+import { disabled, email, form, FormField, required } from '@angular/forms/signals';
 import { Store } from '@ngrx/store';
 import { actionUser, selectUser } from '@entities/user';
 import { SpinnerComponent } from '@shared/ui';
@@ -40,7 +40,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
                 }
             </mat-form-field>
 
-            <button matButton="filled" type="submit" [disabled]="!accountForm().valid()">
+            <button matButton="filled" type="submit" [disabled]="!accountForm().valid() || loading()">
                 Save
                 <lu-spinner [loading]="loading()"/>
             </button>
@@ -64,6 +64,8 @@ export class AccountFormFeature {
         required(schemaPath.email, {message: 'Email is required'});
         email(schemaPath.email, {message: 'Invalid email format'});
         required(schemaPath.fullName, {message: 'Full name is required'});
+        disabled(schemaPath.email, { when: () => this.loading() });
+        disabled(schemaPath.fullName, { when: () => this.loading() });
     });
 
     constructor() {
@@ -82,7 +84,7 @@ export class AccountFormFeature {
 
     onSubmit(event: Event): void {
         event.preventDefault();
-        if (!this.accountForm().valid()) {
+        if (!this.accountForm().valid() || this.loading()) {
             return;
         }
         this.store.dispatch(actionUser.update(this.accountFormModel()))

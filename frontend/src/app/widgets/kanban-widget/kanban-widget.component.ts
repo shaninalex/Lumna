@@ -1,25 +1,21 @@
 import { AsyncPipe } from '@angular/common';
 import {
     Component,
-    DestroyRef,
     effect,
     inject,
     input,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Actions, ofType } from '@ngrx/effects';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 import { actionsColumns, ColumnMenuDropdownComponent } from '@entities/column';
-import { switchMap, tap, type Observable } from 'rxjs';
+import { switchMap, type Observable } from 'rxjs';
 import { generateKeyBetween, TimeAgoPipe } from '@shared/utils';
-import type { Error } from '@shared/models';
 import { selectBoard, type BoardModel } from '@entities/board';
 import { TaskCardComponent, actionTask, AddTaskBtnComponent, AddTaskPlusBtnComponent } from '@entities/task';
 
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { CdkDrag, CdkDragHandle, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import type { KanbanCard, KanbanColumn } from './model/kanban.models';
-import { actionKanban } from './model/kanban.actions';
 import { KanbanService } from './service';
 import { AppRoutes } from '@core';
 import { AssignmentDropdown, TaskColumnForm } from '@features/task';
@@ -27,7 +23,6 @@ import { ColumnDeletePromptComponent, NewColumnFormComponent } from '@features/s
 import { selectProjects } from '@entities/project';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatSnackBar } from '@angular/material/snack-bar';
 
 @Component({
     selector: 'lu-kanban-board-feature',
@@ -58,10 +53,7 @@ export class KanbanBoardWidget {
     boardId = input.required<number>();
     private store = inject(Store);
     projectId = this.store.selectSignal(selectProjects.currentProjectId);
-    private actions$ = inject(Actions);
-    private destroyRef = inject(DestroyRef);
     private kanban = inject(KanbanService);
-    private snackBar = inject(MatSnackBar);
     board$: Observable<BoardModel | null> = toObservable(this.boardId).pipe(
         switchMap((boardId) => this.store.select(selectBoard.byId(boardId))),
     );
@@ -74,27 +66,6 @@ export class KanbanBoardWidget {
             this.store.dispatch(actionTask.getList({ query: { boardId } }));
             this.store.dispatch(actionsColumns.loadByBoardId({ boardId }));
         });
-
-        this.actions$
-            .pipe(
-                ofType(
-                    actionKanban.moveTaskFailed,
-                    actionKanban.transferTaskFailed,
-                    actionsColumns.reorderFailed,
-                ),
-                takeUntilDestroyed(this.destroyRef),
-                tap(({ errors }) => this.showError(errors)),
-            )
-            .subscribe();
-    }
-
-    private showError(errors: Error[]): void {
-        const message =
-            errors
-                .map((e) => e.message)
-                .filter(Boolean)
-                .join('. ') || 'Failed to save changes.';
-        this.snackBar.open(message, 'Dismiss', { duration: 5000 });
     }
 
     dropColumn(event: CdkDragDrop<KanbanColumn[]>): void {

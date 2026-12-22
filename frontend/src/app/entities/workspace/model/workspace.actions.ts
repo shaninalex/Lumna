@@ -7,6 +7,7 @@ export const actionWorkspace = createActionGroup({
     events: {
         'get list': emptyProps(),
         'set list': props<{ list: WorkspaceModel[] }>(),
+        'get list failed': props<{ errors: Error[] }>(),
         create: props<{ data: WorkspaceCreateModel }>(),
         created: props<{ data: WorkspaceModel }>(),
         'create failed': props<{ errors: Error[] }>(),

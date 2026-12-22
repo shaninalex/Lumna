@@ -1169,6 +1169,11 @@
   dependencies:
     tslib "^2.0.0"
 
+"@ngrx/eslint-plugin@^22.0.1":
+  version "22.0.1"
+  resolved "https://registry.yarnpkg.com/@ngrx/eslint-plugin/-/eslint-plugin-22.0.1.tgz#96855c7fb3c2a7b9c47837fd39235968f54c5b5e"
+  integrity sha512-jBhZaLaFJZh0UWFSBx54Hkoog05akw6ovQFARkk65QAf/2BgN8EZOnAS3zUavFPHX90m4RYAkMzj9bRZI7iL8g==
+
 "@ngrx/router-store@^22.0.1":
   version "22.0.1"
   resolved "https://registry.yarnpkg.com/@ngrx/router-store/-/router-store-22.0.1.tgz#ca6695b44ed80498b590c9ee06342be2edc827ba"

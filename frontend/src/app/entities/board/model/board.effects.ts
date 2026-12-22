@@ -1,9 +1,9 @@
 import { inject, Injectable } from '@angular/core';
-import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { BoardApi } from '../api/board.api';
-import { catchError, exhaustMap, of, switchMap } from 'rxjs';
 import type { HttpErrorResponse } from '@angular/common/http';
+import { Actions, createEffect, ofType } from '@ngrx/effects';
+import { catchError, concatMap, map, of, switchMap } from 'rxjs';
 import { fromErrorResponse } from '@shared/models';
+import { BoardApi } from '../api/board.api';
 import { actionBoard } from './board.actions';
 
 @Injectable()
@@ -11,28 +11,31 @@ export class BoardEffects {
     private actions$ = inject(Actions);
     private listApi = inject(BoardApi);
 
-    list$ = createEffect(() =>
-        this.actions$.pipe(
+    list$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionBoard.getList),
-            exhaustMap((action) =>
-                this.listApi
-                    .list(action.projectId)
-                    .pipe(switchMap((boards) => of(actionBoard.setList({boards})))),
-            ),
-        ),
-    );
-
-    create$ = createEffect(() =>
-        this.actions$.pipe(
-            ofType(actionBoard.create),
-            exhaustMap((action) =>
-                this.listApi.create(action.data).pipe(
-                    switchMap((board) => of(actionBoard.createSuccess({board}))),
+            switchMap((action) =>
+                this.listApi.list(action.projectId).pipe(
+                    map((boards) => actionBoard.setList({ boards })),
                     catchError((err: HttpErrorResponse) =>
-                        of(actionBoard.createFailed({errors: fromErrorResponse(err)})),
+                        of(actionBoard.getListFailed({ errors: fromErrorResponse(err) })),
                     ),
                 ),
             ),
-        ),
-    );
+        );
+    });
+
+    create$ = createEffect(() => {
+        return this.actions$.pipe(
+            ofType(actionBoard.create),
+            concatMap((action) =>
+                this.listApi.create(action.data).pipe(
+                    map((board) => actionBoard.createSuccess({ board })),
+                    catchError((err: HttpErrorResponse) =>
+                        of(actionBoard.createFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 }

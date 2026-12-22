@@ -1,9 +1,10 @@
 import { routerReducer } from '@ngrx/router-store';
 import { SessionEffects } from './session';
-import { uiReducer } from './ui';
+import { UiEffects, uiReducer } from './ui';
 
 export const rootEffects = [
     SessionEffects,
+    UiEffects,
 ];
 
 export const rootReducers = {

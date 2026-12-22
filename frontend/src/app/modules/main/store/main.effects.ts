@@ -17,56 +17,57 @@ export class MainEffects {
     private localStorageService = inject(LocalStorageService);
 
     routeChanged$ = createEffect(
-        () =>
-            this.actions$.pipe(
+        () => {
+            return this.actions$.pipe(
                 ofType(ROUTER_NAVIGATED),
                 map((action) => action.payload.event.url),
                 filter((url: string) => url.startsWith('/app')),
                 tap((url) => this.localStorageService.set('last_url', url)),
-            ),
+            );
+        },
         { dispatch: false },
     );
 
-    authenticated_successfull$ = createEffect(() =>
-        this.actions$.pipe(
+    authenticated_successfull$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionSession.authenticated),
             map(() => actionWorkspace.getList()),
-        ),
-    );
+        );
+    });
 
-    setCurrentWorkspace$ = createEffect(() =>
-        this.actions$.pipe(
+    setCurrentWorkspace$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionWorkspace.setCurrent),
             map((action) => action.id),
             filter((id) => id !== null),
             map((id) => actionProject.getList({ workspaceId: id })),
-        ),
-    );
+        );
+    });
 
-    onSetCurrentProject$ = createEffect(() =>
-        this.actions$.pipe(
+    onSetCurrentProject$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionProject.setCurrent),
             map((action) => action.id),
             filter((id) => id !== null),
             map((id) => actionBoard.getList({ projectId: id })),
-        ),
-    );
+        );
+    });
 
-    onSetCurrentWorkspace$ = createEffect(() =>
-        this.actions$.pipe(
+    onSetCurrentWorkspace$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionWorkspace.setCurrent),
             map((action) => action.id),
             filter((id) => id !== null),
             map((id) => actionMember.getList({ workspaceId: id })),
-        ),
-    );
+        );
+    });
 
-    deleteTasksAfterColumnDelete$ = createEffect(() =>
-        this.actions$.pipe(
+    deleteTasksAfterColumnDelete$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionsColumns.deleteStageSuccess),
             map((action) => action.data.tasks),
             filter((tasks): tasks is number[] => Array.isArray(tasks) && tasks.length > 0),
             map((tasks) => actionTask.deleteTaskBatch({ tasks })),
-        ),
-    );
+        );
+    });
 }

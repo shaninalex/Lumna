@@ -1,57 +1,69 @@
 import { inject, Injectable } from '@angular/core';
-import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, of } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
-import { actionInvitation } from "./invitation.actions";
-import { InvitationApi } from "../api";
 import type { HttpErrorResponse } from '@angular/common/http';
+import { Actions, createEffect, ofType } from '@ngrx/effects';
+import { catchError, concatMap, map, mergeMap, of, switchMap } from 'rxjs';
 import { fromErrorResponse } from '@shared/models';
-
+import { InvitationApi } from '../api';
+import { actionInvitation } from './invitation.actions';
 
 @Injectable()
 export class InvitationEffects {
     private actions$ = inject(Actions);
     private api = inject(InvitationApi);
 
-    list$ = createEffect(() =>
-        this.actions$.pipe(
+    list$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionInvitation.getList),
-            exhaustMap((action) => this.api.list(action.workspaceId).pipe(
-                switchMap((invitations) => of(actionInvitation.setList({ invitations })))
-            )),
-        )
-    );
+            switchMap((action) =>
+                this.api.list(action.workspaceId).pipe(
+                    map((invitations) => actionInvitation.setList({ invitations })),
+                    catchError((err: HttpErrorResponse) =>
+                        of(actionInvitation.getListFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 
-    create$ = createEffect(() =>
-        this.actions$.pipe(
+    create$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionInvitation.create),
-            exhaustMap((action) => this.api.create(action.workspaceId, action.data).pipe(
-                switchMap((invitation) => of(actionInvitation.set({ invitation })))
-            )),
-        )
-    );
+            concatMap((action) =>
+                this.api.create(action.workspaceId, action.data).pipe(
+                    map((invitation) => actionInvitation.set({ invitation })),
+                    catchError((err: HttpErrorResponse) =>
+                        of(actionInvitation.createFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 
-    delete$ = createEffect(() =>
-        this.actions$.pipe(
+    delete$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionInvitation.delete),
-            exhaustMap((action) => this.api.delete(action.invitationId).pipe(
-                switchMap(() => of(actionInvitation.deleteSuccess({ invitationId: action.invitationId }))),
-                catchError((err: HttpErrorResponse) => of(
-                    actionInvitation.deleteFailed({ errors: fromErrorResponse(err) })
-                ))
-            ))
-        )
-    )
+            mergeMap((action) =>
+                this.api.delete(action.invitationId).pipe(
+                    map(() => actionInvitation.deleteSuccess({ invitationId: action.invitationId })),
+                    catchError((err: HttpErrorResponse) =>
+                        of(actionInvitation.deleteFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 
-    revoke$ = createEffect(() =>
-        this.actions$.pipe(
+    revoke$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionInvitation.revoke),
-            exhaustMap((action) => this.api.revoke(action.invitationId).pipe(
-                switchMap((invitation) => of(actionInvitation.revokeSuccess({ invitation }))),
-                catchError((err: HttpErrorResponse) => of(
-                    actionInvitation.revokeFailed({ errors: fromErrorResponse(err) })
-                ))
-            ))
-        )
-    )
+            mergeMap((action) =>
+                this.api.revoke(action.invitationId).pipe(
+                    map((invitation) => actionInvitation.revokeSuccess({ invitation })),
+                    catchError((err: HttpErrorResponse) =>
+                        of(actionInvitation.revokeFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 }

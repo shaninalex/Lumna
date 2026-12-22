@@ -66,7 +66,9 @@ export class SessionEffects {
         () => {
             return this.actions$.pipe(
                 ofType(actionSession.authenticatedSuccessful),
-                map(() => this.router.navigateByUrl('/app')),
+                tap(() => {
+                    void this.router.navigateByUrl('/app');
+                }),
             );
         },
         { dispatch: false },

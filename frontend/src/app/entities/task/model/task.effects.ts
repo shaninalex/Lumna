@@ -1,120 +1,119 @@
-import { inject, Injectable } from "@angular/core";
-import { Actions, createEffect, ofType } from "@ngrx/effects";
-import { catchError, of } from "rxjs";
-import { TaskApi } from "../api";
-import { mergeMap, switchMap } from "rxjs/operators";
-import type { HttpErrorResponse } from "@angular/common/http";
-import { fromErrorResponse } from "@shared/models";
-import { actionTask } from "./task.actions";
+import { inject, Injectable } from '@angular/core';
+import type { HttpErrorResponse } from '@angular/common/http';
+import { Actions, createEffect, ofType } from '@ngrx/effects';
+import { catchError, concatMap, map, mergeMap, of, switchMap } from 'rxjs';
+import { fromErrorResponse } from '@shared/models';
+import { TaskApi } from '../api';
+import { actionTask } from './task.actions';
 
 @Injectable()
 export class TaskEffects {
     private actions$ = inject(Actions);
     private api = inject(TaskApi);
 
-    task_list$ = createEffect(() =>
-        this.actions$.pipe(
+    task_list$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionTask.getList),
             switchMap((action) =>
                 this.api.list(action.query).pipe(
-                    switchMap((tasks) => of(actionTask.getListSuccess({tasks}))),
+                    map((tasks) => actionTask.getListSuccess({ tasks })),
                     catchError((err: HttpErrorResponse) =>
                         of(
                             actionTask.getListFailed({
-                                errors: fromErrorResponse(err)
-                            })
-                        )
-                    )
-                )
-            )
-        )
-    );
+                                errors: fromErrorResponse(err),
+                            }),
+                        ),
+                    ),
+                ),
+            ),
+        );
+    });
 
-    task_create$ = createEffect(() =>
-        this.actions$.pipe(
+    task_create$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionTask.create),
-            switchMap((action) =>
+            concatMap((action) =>
                 this.api.create(action.data).pipe(
-                    switchMap((task) => of(actionTask.createSuccess({task}))),
+                    map((task) => actionTask.createSuccess({ task })),
                     catchError((err: HttpErrorResponse) =>
                         of(
                             actionTask.createFailed({
-                                errors: fromErrorResponse(err)
-                            })
-                        )
-                    )
-                )
-            )
-        )
-    );
+                                errors: fromErrorResponse(err),
+                            }),
+                        ),
+                    ),
+                ),
+            ),
+        );
+    });
 
-    task_update$ = createEffect(() =>
-        this.actions$.pipe(
+    task_update$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionTask.updateTask),
-            switchMap((action) =>
+            concatMap((action) =>
                 this.api.update(action.data).pipe(
-                    switchMap((task) => of(actionTask.setTask({task}))),
+                    map((task) => actionTask.setTask({ task })),
                     catchError((err: HttpErrorResponse) =>
-                        of(actionTask.updateFailed({errors: fromErrorResponse(err)}))
-                    )
-                )
-            )
-        )
-    )
+                        of(actionTask.updateFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 
-    task_assign$ = createEffect(() =>
-        this.actions$.pipe(
+    task_assign$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionTask.assignTask),
             mergeMap((action) =>
                 this.api.assign(action.action).pipe(
-                    switchMap(() =>
-                        of(actionTask.assignTaskSuccess({
+                    map(() =>
+                        actionTask.assignTaskSuccess({
                             action: {
                                 taskId: action.action.taskId,
                                 identityId: action.action.identityId,
-                            }
-                        }))
+                            },
+                        }),
                     ),
                     catchError((err: HttpErrorResponse) =>
-                        of(actionTask.assignTaskFailed({errors: fromErrorResponse(err)}))
-                    )
-                )
-            )
-        )
-    )
+                        of(actionTask.assignTaskFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 
-    task_unassign$ = createEffect(() =>
-        this.actions$.pipe(
+    task_unassign$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionTask.unassignTask),
             mergeMap((action) =>
                 this.api.unassign(action.action).pipe(
-                    switchMap(() =>
-                        of(actionTask.unassignTaskSuccess({
+                    map(() =>
+                        actionTask.unassignTaskSuccess({
                             action: {
                                 taskId: action.action.taskId,
                                 identityId: action.action.identityId,
-                            }
-                        }))
+                            },
+                        }),
                     ),
                     catchError((err: HttpErrorResponse) =>
-                        of(actionTask.unassignTaskFailed({errors: fromErrorResponse(err)}))
-                    )
-                )
-            )
-        )
-    )
+                        of(actionTask.unassignTaskFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 
-    task_delete$ = createEffect(() =>
-        this.actions$.pipe(
+    task_delete$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionTask.deleteTask),
-            switchMap((action) =>
+            mergeMap((action) =>
                 this.api.delete(action.taskId).pipe(
-                    switchMap(() => of(actionTask.deleteTaskSuccess({taskId: action.taskId}))),
+                    map(() => actionTask.deleteTaskSuccess({ taskId: action.taskId })),
                     catchError((err: HttpErrorResponse) =>
-                        of(actionTask.assignTaskFailed({errors: fromErrorResponse(err)}))
-                    )
-                )
-            )
-        )
-    )
+                        of(actionTask.deleteTaskFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 }

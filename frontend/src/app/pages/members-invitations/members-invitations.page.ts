@@ -113,7 +113,7 @@ export class MembersInvitationsPage {
         tap((workspaceId) => this.store.dispatch(actionInvitation.getList({workspaceId}))),
         tap((workspaceId) => this.workspaceId = workspaceId),
         switchMap(workspaceId => this.store.select(selectInvitation.byWorkspaceId(workspaceId)))
-    )
+    );
 
     openInviteModal(): void {
         const dialogRef = this.dialog.open<MembersInvitationsDialogComponent, InviteData, InviteData>(MembersInvitationsDialogComponent, {

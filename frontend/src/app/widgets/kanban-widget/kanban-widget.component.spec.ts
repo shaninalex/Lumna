@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Action, provideStore, Store } from '@ngrx/store';
 import { Actions } from '@ngrx/effects';
 import { firstValueFrom, Subject } from 'rxjs';
@@ -82,11 +81,9 @@ function makeDropEvent<T>(
 describe('KanbanBoardWidget', () => {
     let store: Store;
     let actions$: Subject<Action>;
-    let snackBarOpenSpy: ReturnType<typeof vi.fn>;
 
     beforeEach(async () => {
         actions$ = new Subject<Action>();
-        snackBarOpenSpy = vi.fn();
 
         await TestBed.configureTestingModule({
             imports: [KanbanBoardWidget],
@@ -101,7 +98,6 @@ describe('KanbanBoardWidget', () => {
                     workspace: workspaceReducer,
                 }),
                 { provide: Actions, useValue: new Actions(actions$) },
-                { provide: MatSnackBar, useValue: { open: snackBarOpenSpy } },
                 {
                     provide: AppRoutes,
                     useValue: {
@@ -141,7 +137,7 @@ describe('KanbanBoardWidget', () => {
         );
     }
 
-    it('rolls back a failed same-column move and shows an error toast', async () => {
+    it('rolls back a failed same-column move', async () => {
         seedBoard1();
         const dispatchSpy = vi.spyOn(store, 'dispatch');
 
@@ -182,10 +178,9 @@ describe('KanbanBoardWidget', () => {
         await fixture.whenStable();
 
         expect(getColumnTasks(fixture.nativeElement)).toEqual([['Task 1', 'Task 2'], ['Task 3']]);
-        expect(snackBarOpenSpy).toHaveBeenCalledWith('Could not move card', 'Dismiss', { duration: 5000 });
     });
 
-    it('rolls back a failed cross-column transfer and shows an error toast', async () => {
+    it('rolls back a failed cross-column transfer', async () => {
         seedBoard1();
         const dispatchSpy = vi.spyOn(store, 'dispatch');
 
@@ -226,10 +221,9 @@ describe('KanbanBoardWidget', () => {
         await fixture.whenStable();
 
         expect(getColumnTasks(fixture.nativeElement)).toEqual([['Task 1', 'Task 2'], ['Task 3']]);
-        expect(snackBarOpenSpy).toHaveBeenCalledWith('Transfer rejected', 'Dismiss', { duration: 5000 });
     });
 
-    it('rolls back a failed column reorder and shows an error toast', async () => {
+    it('rolls back a failed column reorder', async () => {
         seedBoard1();
 
         const fixture = TestBed.createComponent(KanbanBoardWidget);
@@ -257,7 +251,6 @@ describe('KanbanBoardWidget', () => {
         await fixture.whenStable();
 
         expect(getColumnTitles()).toEqual(['Todo', 'Doing']);
-        expect(snackBarOpenSpy).toHaveBeenCalledWith('Column move failed', 'Dismiss', { duration: 5000 });
     });
 
     it('handles five fast drags in a row without rank errors while requests are in flight', async () => {

@@ -40,3 +40,18 @@ yarn lint:fix     # Auto-fix ESLint issues
 
 > **Note:** `yarn build` outputs directly into `../resources/frontend_build/dist`, which is
 > embedded into the Go binary when running `make build` from the repository root.
+
+## NgRx Effects & RxJS Conventions
+
+Follow these rules whenever adding or modifying an effect:
+
+- **Flattening operators**
+  - **Queries** (`getList`, `load`, parent-dependent fetches): use `switchMap` so switching workspace, project, or board cancels stale in-flight requests.
+  - **Commands** (create, update, delete, revoke, move): use `concatMap` when execution order matters (creates, updates, reorders) or `mergeMap` for independent per-entity commands (assign/unassign, delete/revoke by ID). Disable form inputs and submit buttons while a command is in flight to prevent duplicate submissions.
+  - **`exhaustMap`**: reserve strictly for "ignore while busy" flows such as login and logout.
+- **Error handling**
+  - Every HTTP effect must place `catchError` inside the **inner** observable pipe, never on the outer `actions$.pipe(...)` (an outer `catchError` completes the effect stream after the first error).
+  - Normalize errors with `fromErrorResponse(err)` (handles structured API errors, network `ProgressEvent` failures, HTML proxy pages, and null bodies) and dispatch a dedicated matching `...Failed` action for that specific operation.
+- **Linting & tests**
+  - ESLint enforces `@ngrx/eslint-plugin` (`effectsTypeChecked`, including `@ngrx/avoid-cyclic-effects` and `@ngrx/prefer-effect-callback-in-block-statement`) plus a rule forbidding `catchError` in the outer effect pipe.
+  - Every entity's effects must have unit tests verifying that an HTTP error dispatches the matching failure action and the effect continues handling subsequent actions.

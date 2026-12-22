@@ -1,2 +1,3 @@
-export * from './main.effects'
-export * from './store'
+export * from './main.effects';
+export * from './notification.effects';
+export * from './store';
