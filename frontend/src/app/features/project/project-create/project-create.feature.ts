@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { form, FormField, required } from '@angular/forms/signals';
+import { disabled, form, FormField, required } from '@angular/forms/signals';
 import { actionProject, ProjectCreateModel, ProjectModel } from '@entities/project';
 import { selectWorkspaces } from '@entities/workspace';
 import { Actions, ofType } from '@ngrx/effects';
@@ -23,7 +23,7 @@ import { AppRoutes } from '@core';
                 <input matInput type="text" id="project_title" [formField]="pForm.title" />
             </mat-form-field>
             <div>
-                <button matButton="filled" type="submit">
+                <button matButton="filled" type="submit" [disabled]="loading() || pForm().invalid()">
                     Create
                     <lu-spinner [loading]="loading()"/>
                 </button>
@@ -35,7 +35,10 @@ import { AppRoutes } from '@core';
 export class ProjectCreateFeature {
     loading = signal(false);
     pFormModel = signal<ProjectCreateModel>({title: '', workspaceId: 0});
-    pForm = form(this.pFormModel, (schemaPath) => required(schemaPath.title));
+    pForm = form(this.pFormModel, (schemaPath) => {
+        required(schemaPath.title);
+        disabled(schemaPath.title, { when: () => this.loading() });
+    });
     private store = inject(Store);
     private actions$ = inject(Actions);
     private destroyRef = inject(DestroyRef);
@@ -75,6 +78,9 @@ export class ProjectCreateFeature {
 
     onSubmit(event: Event): void {
         event.preventDefault();
+        if (this.loading() || this.pForm().invalid()) {
+            return;
+        }
         this.store.dispatch(actionProject.create({ payload: { ...this.pFormModel() } }));
     }
 }

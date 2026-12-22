@@ -1,20 +1,20 @@
 import { Injectable, inject } from '@angular/core';
+import type { HttpErrorResponse } from '@angular/common/http';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { catchError, concatMap, map, of } from 'rxjs';
-import { actionKanban } from './kanban.actions';
-import { KanbanApi } from '../api';
 import { actionsColumns } from '@entities/column';
-import type { HttpErrorResponse } from '@angular/common/http';
-import { fromErrorResponse } from '@shared/models';
 import { actionTask } from '@entities/task';
+import { fromErrorResponse } from '@shared/models';
+import { KanbanApi } from '../api';
+import { actionKanban } from './kanban.actions';
 
 @Injectable()
 export class KanbanEffects {
     private actions$ = inject(Actions);
     private kanbanApi = inject(KanbanApi);
 
-    onDropColumnEffect$ = createEffect(() =>
-        this.actions$.pipe(
+    onDropColumnEffect$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionKanban.dropColumn),
             concatMap((action) =>
                 this.kanbanApi.SetColumns(action.event).pipe(
@@ -24,11 +24,11 @@ export class KanbanEffects {
                     ),
                 ),
             ),
-        ),
-    );
+        );
+    });
 
-    onTaskMoveEffect$ = createEffect(() =>
-        this.actions$.pipe(
+    onTaskMoveEffect$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionKanban.moveTask, actionKanban.transferTask),
             concatMap((action) => {
                 if (action.type === actionKanban.moveTask.type) {
@@ -57,6 +57,6 @@ export class KanbanEffects {
                     ),
                 );
             }),
-        ),
-    );
+        );
+    });
 }

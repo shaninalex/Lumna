@@ -2,7 +2,7 @@
     <form (submit)="submit($event)" class="mb-3">
         <mat-form-field class="w-100">
             <input matInput type="text" placeholder="Task title" aria-label="Task title" [formField]="taskEditForm.title">
-            <button matIconButton matSuffix type="submit" aria-label="Save" [disabled]="taskEditFormModel().title === ''">
+            <button matIconButton matSuffix type="submit" aria-label="Save" [disabled]="submitting() || taskEditFormModel().title.trim() === ''">
                 <mat-icon>check</mat-icon>
             </button>
         </mat-form-field>

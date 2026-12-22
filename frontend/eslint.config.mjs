@@ -2,6 +2,7 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import angular from 'angular-eslint';
+import ngrx from '@ngrx/eslint-plugin';
 import importX from 'eslint-plugin-import-x';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 
@@ -55,6 +56,7 @@ export default tseslint.config(
             eslint.configs.recommended,
             ...tseslint.configs.recommended,
             ...angular.configs.tsRecommended,
+            ...ngrx.configs.effects,
             // These two presets are load-bearing. Registering the plugin manually
             // via `plugins: { 'import-x': importX }` leaves ExportMap unable to parse
             // child modules, and every graph rule (no-cycle, named, export) then
@@ -91,6 +93,33 @@ export default tseslint.config(
             //         leadingUnderscore: 'allow',
             //     },
             // ],
+        },
+    },
+    {
+        files: ['**/*.effects.ts'],
+        extends: [...ngrx.configs.effectsTypeChecked],
+        languageOptions: {
+            parserOptions: {
+                projectService: true,
+                tsconfigRootDir: import.meta.dirname,
+            },
+        },
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        'CallExpression[callee.name="createEffect"] > :matches(ArrowFunctionExpression, FunctionExpression) > BlockStatement > ReturnStatement > CallExpression[callee.property.name="pipe"] > CallExpression[callee.name="catchError"]',
+                    message:
+                        'Place catchError inside the inner flattening operator pipe, not on the outer actions$ pipe, otherwise the effect stream completes on error.',
+                },
+                {
+                    selector:
+                        'CallExpression[callee.name="createEffect"] > ArrowFunctionExpression > CallExpression[callee.property.name="pipe"] > CallExpression[callee.name="catchError"]',
+                    message:
+                        'Place catchError inside the inner flattening operator pipe, not on the outer actions$ pipe, otherwise the effect stream completes on error.',
+                },
+            ],
         },
     },
     {

@@ -4,7 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Store } from '@ngrx/store';
 import { actionProject, selectProjects } from '@entities/project';
-import { form, FormField, required } from '@angular/forms/signals';
+import { disabled, form, FormField, required } from '@angular/forms/signals';
 import { SpinnerComponent } from '@shared/ui';
 import { Actions, ofType } from '@ngrx/effects';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -25,7 +25,7 @@ import { tap } from 'rxjs';
                 }
             </mat-form-field>
 
-            <button matButton="filled" type="submit" [disabled]="!projectForm().valid()">
+            <button matButton="filled" type="submit" [disabled]="!projectForm().valid() || loading()">
                 Save
                 <lu-spinner [loading]="loading()"/>
             </button>
@@ -38,6 +38,7 @@ export class ProjectEditFeature {
     projectFormModel = signal<{ projectName: string }>({projectName: ''})
     projectForm = form(this.projectFormModel, (schema) => {
         required(schema.projectName, {message: 'Title is required'})
+        disabled(schema.projectName, { when: () => this.loading() })
     })
     private store = inject(Store);
     private project = this.store.selectSignal(selectProjects.currentProject);
@@ -68,7 +69,7 @@ export class ProjectEditFeature {
     onSubmit(event: Event): void {
         event.preventDefault();
         const p = this.project()
-        if (!this.projectForm().valid() || !p) {
+        if (!this.projectForm().valid() || this.loading() || !p) {
             return;
         }
 

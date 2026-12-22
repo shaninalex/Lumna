@@ -1,9 +1,9 @@
-import { Component, DestroyRef, inject, linkedSignal } from '@angular/core';
+import { Component, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { form, FormField, required } from '@angular/forms/signals';
+import { disabled, form, FormField, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { AppRoutes } from '@core';
 import type { BoardPayloadModel } from '@entities/board';
@@ -24,11 +24,12 @@ import { tap } from 'rxjs';
             </mat-form-field>
 
             <div>
-                <button matButton="filled" type="submit">Create</button>
+                <button matButton="filled" type="submit" [disabled]="loading() || pForm().invalid()">
+                    Create
+                </button>
             </div>
         </form>
     `,
-
 })
 export class BoardCreateFeature {
     private store = inject(Store);
@@ -38,6 +39,7 @@ export class BoardCreateFeature {
     private appRoutes = inject(AppRoutes);
     private currentProjectId = this.store.selectSignal(selectProjects.currentProjectId);
 
+    loading = signal(false);
     pFormModel = linkedSignal<number | null | undefined, BoardPayloadModel>({
         source: this.currentProjectId,
         computation: (projectId, previous) => ({
@@ -45,9 +47,20 @@ export class BoardCreateFeature {
             projectId: projectId ?? 0,
         }),
     });
-    pForm = form(this.pFormModel, (schemaPath) => required(schemaPath.title));
+    pForm = form(this.pFormModel, (schemaPath) => {
+        required(schemaPath.title);
+        disabled(schemaPath.title, { when: () => this.loading() });
+    });
 
     constructor() {
+        this.actions$
+            .pipe(
+                ofType(actionBoard.createSuccess, actionBoard.createFailed),
+                takeUntilDestroyed(this.destroyRef),
+                tap(() => this.loading.set(false)),
+            )
+            .subscribe();
+
         this.actions$
             .pipe(
                 ofType(actionBoard.createSuccess),
@@ -61,6 +74,10 @@ export class BoardCreateFeature {
 
     onSubmit(event: Event): void {
         event.preventDefault();
+        if (this.loading() || this.pForm().invalid()) {
+            return;
+        }
+        this.loading.set(true);
         this.store.dispatch(actionBoard.create({ data: this.pFormModel() }));
     }
 }

@@ -7,9 +7,11 @@ export const actionInvitation = createActionGroup({
     events: {
         'get list': props<{ workspaceId: number }>(),
         'set list': props<{ invitations: Invitation[] }>(),
+        'get list failed': props<{ errors: Error[] }>(),
 
         'create': props<{ workspaceId: number, data: { email: string; role: string } }>(),
         'set': props<{ invitation: Invitation }>(),
+        'create failed': props<{ errors: Error[] }>(),
 
         'delete': props<{ invitationId: number }>(),
         'delete success': props<{ invitationId: number }>(),

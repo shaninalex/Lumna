@@ -11,7 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormField, form, required } from '@angular/forms/signals';
+import { disabled, FormField, form, required } from '@angular/forms/signals';
 import { actionsColumns } from '@entities/column/model';
 import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
@@ -32,8 +32,8 @@ import { tap } from 'rxjs';
                 <div class="d-flex gap-2">
                     <button
                         matButton
-                        (click)="submit($event)"
-                        [disabled]="columnForm().invalid()"
+                        type="submit"
+                        [disabled]="columnForm().invalid() || loading()"
                     >
                         @if (loading()) {
                             Processing...
@@ -74,6 +74,7 @@ export class NewColumnFormComponent implements OnInit {
     columnFormModel = signal<{ title: string }>({ title: '' });
     columnForm = form(this.columnFormModel, (schemaPath) => {
         required(schemaPath.title, { message: 'Name is required' });
+        disabled(schemaPath.title, { when: () => this.loading() });
     });
 
     ngOnInit() {
@@ -106,7 +107,7 @@ export class NewColumnFormComponent implements OnInit {
         event.preventDefault();
         const formData = this.columnFormModel();
 
-        if (!formData.title) return;
+        if (this.loading() || !formData.title.trim()) return;
 
         const payload = {
             title: formData.title,
@@ -114,9 +115,9 @@ export class NewColumnFormComponent implements OnInit {
             order: this.position,
         };
 
+        this.errors.set([]);
         this.loading.set(true);
         this.store.dispatch(actionsColumns.create({ payload }));
-        this.columnForm().reset();
     }
 
     openForm(): void {

@@ -24,8 +24,21 @@ export interface Error {
     request_id?: string;
 }
 
-export function fromErrorResponse(resp: HttpErrorResponse): Error[] {
-    const responseData = resp.error as Partial<APIResponse<unknown>> | null | undefined;
+export function fromErrorResponse(resp: unknown): Error[] {
+    if (!resp || typeof resp !== 'object') {
+        return [
+            {
+                code: 'NETWORK_ERROR',
+                message: typeof resp === 'string' && resp ? resp : 'An unexpected error occurred.',
+            },
+        ];
+    }
+
+    const httpResp = resp as Partial<HttpErrorResponse>;
+    const responseData =
+        httpResp.error && typeof httpResp.error === 'object'
+            ? (httpResp.error as Partial<APIResponse<unknown>>)
+            : undefined;
 
     if (Array.isArray(responseData?.errors) && responseData.errors.length > 0) {
         return responseData.errors;
@@ -33,11 +46,11 @@ export function fromErrorResponse(resp: HttpErrorResponse): Error[] {
 
     return [
         {
-            code: resp.status ? `HTTP_${resp.status}` : 'NETWORK_ERROR',
+            code: httpResp.status ? `HTTP_${httpResp.status}` : 'NETWORK_ERROR',
             message:
-                resp.status === 0
+                httpResp.status === 0
                     ? 'Unable to reach the server. Please try again.'
-                    : resp.message || 'An unexpected error occurred.',
+                    : httpResp.message || 'An unexpected error occurred.',
         },
     ];
 }

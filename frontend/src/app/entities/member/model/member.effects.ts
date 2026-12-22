@@ -1,38 +1,46 @@
 import { inject, Injectable } from '@angular/core';
+import type { HttpErrorResponse } from '@angular/common/http';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, of, switchMap } from 'rxjs';
+import { catchError, map, mergeMap, of, switchMap } from 'rxjs';
+import { fromErrorResponse } from '@shared/models';
 import { MemberApi } from '../api/member.api';
 import { actionMember } from './member.actions';
-import type { HttpErrorResponse } from '@angular/common/http';
-import { fromErrorResponse } from '@shared/models';
 
 @Injectable()
 export class MemberEffects {
     private actions$ = inject(Actions);
     private listApi = inject(MemberApi);
 
-    list$ = createEffect(() =>
-        this.actions$.pipe(
+    list$ = createEffect(() => {
+        return this.actions$.pipe(
             ofType(actionMember.getList),
-            exhaustMap((action) =>
-                this.listApi
-                    .list(action.workspaceId)
-                    .pipe(switchMap((members) => of(actionMember.setList({ members })))),
-            ),
-        ),
-    );
-
-    remove$ = createEffect(() =>
-        this.actions$.pipe(
-            ofType(actionMember.removeMember),
-            exhaustMap((action) =>
-                this.listApi.removeMember(action.workspaceId, action.memberId).pipe(
-                    switchMap(() => of(actionMember.removeMemberSuccess({ workspaceId: action.workspaceId, memberId: action.memberId }))),
+            switchMap((action) =>
+                this.listApi.list(action.workspaceId).pipe(
+                    map((members) => actionMember.setList({ members })),
                     catchError((err: HttpErrorResponse) =>
-                        of(actionMember.removeMemberFailed({errors: fromErrorResponse(err)}))
-                    )
+                        of(actionMember.getListFailed({ errors: fromErrorResponse(err) })),
+                    ),
                 ),
             ),
-        ),
-    );
+        );
+    });
+
+    remove$ = createEffect(() => {
+        return this.actions$.pipe(
+            ofType(actionMember.removeMember),
+            mergeMap((action) =>
+                this.listApi.removeMember(action.workspaceId, action.memberId).pipe(
+                    map(() =>
+                        actionMember.removeMemberSuccess({
+                            workspaceId: action.workspaceId,
+                            memberId: action.memberId,
+                        }),
+                    ),
+                    catchError((err: HttpErrorResponse) =>
+                        of(actionMember.removeMemberFailed({ errors: fromErrorResponse(err) })),
+                    ),
+                ),
+            ),
+        );
+    });
 }

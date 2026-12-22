@@ -15,6 +15,7 @@ export const actionProject = createActionGroup({
 
         getList: props<{ workspaceId: number }>(),
         setList: props<{ projects: ProjectModel[] }>(),
+        getListFailed: props<{ errors: Error[] }>(),
 
         patch: props<{ id: number; data: ProjectCreateModel }>(),
         patchSuccessful: props<{ data: ProjectModel }>(),

@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { debounce, form, FormField, minLength, required, validate } from '@angular/forms/signals';
+import { debounce, disabled, form, FormField, minLength, required, validate } from '@angular/forms/signals';
 import { Store } from '@ngrx/store';
 import { actionUser } from '@entities/user';
 import { Actions, ofType } from '@ngrx/effects';
@@ -88,6 +88,9 @@ export class ChangePasswordFeature {
         required(schemaPath.password, { message: 'Password is required' });
         required(schemaPath.passwordConfirm, { message: 'Password confirmation is required' });
         minLength(schemaPath.password, 8, { message: 'Password must be at least 8 characters' });
+        disabled(schemaPath.currentPassword, { when: () => this.loading() });
+        disabled(schemaPath.password, { when: () => this.loading() });
+        disabled(schemaPath.passwordConfirm, { when: () => this.loading() });
         validate(schemaPath.passwordConfirm, ({ value, valueOf }) => {
             const confirmPassword = value();
             const password = valueOf(schemaPath.password);

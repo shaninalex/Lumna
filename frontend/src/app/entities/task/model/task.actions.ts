@@ -22,6 +22,7 @@ export const actionTask = createActionGroup({
         unassignTaskFailed: props<{ errors: Error[] }>(),
         deleteTask: props<{ taskId: number }>(),
         deleteTaskSuccess: props<{ taskId: number }>(),
+        deleteTaskFailed: props<{ errors: Error[] }>(),
         deleteTaskBatch: props<{ tasks: number[] }>(),
     },
 });
