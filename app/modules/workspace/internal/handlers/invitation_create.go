@@ -8,6 +8,7 @@ import (
 
 	"gitlab.com/shaninalex/lumna/app/core/actor"
 	"gitlab.com/shaninalex/lumna/app/core/bus"
+	"gitlab.com/shaninalex/lumna/app/core/secure"
 	"gitlab.com/shaninalex/lumna/app/modules/workspace/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/workspace/internal/domain"
 	"gitlab.com/shaninalex/lumna/app/platform/clock"
@@ -69,7 +70,7 @@ func (s *CreateInvitation) Handle(ctx context.Context, cmd contract.CreateInvita
 	invitationEvent := contract.InvitationCreated{
 		Receiver:           mail.Address{Address: domainInvitation.Email},
 		Role:               domainInvitation.Role,
-		InvitationLinkHash: publicToken,
+		InvitationLinkHash: secure.Secret(publicToken),
 	}
 	if a, ok := actor.From(ctx); ok {
 		invitationEvent.InitiatorId = a.IdentityID

@@ -1,11 +1,15 @@
 package contract
 
-import "net/mail"
+import (
+	"net/mail"
+
+	"gitlab.com/shaninalex/lumna/app/core/secure"
+)
 
 type InvitationCreated struct {
 	Receiver           mail.Address
 	Role               string
-	InvitationLinkHash string
+	InvitationLinkHash secure.Secret
 	InitiatorId        int
 }
 
