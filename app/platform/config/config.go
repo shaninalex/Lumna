@@ -13,7 +13,7 @@ type Interface interface {
 	String(param string) string
 	Bool(param string) bool
 	StringSlice(param string) []string
-	AuthSecret() string
+	AuthSecret() secure.Secret
 	SecureCookies() bool
 	EmbedSPA() bool
 	EmailConfig() EmailerConfig
@@ -41,7 +41,7 @@ func (s *Config) Bool(param string) bool { return s.v.GetBool(param) }
 
 func (s *Config) StringSlice(param string) []string { return s.v.GetStringSlice(param) }
 
-func (s *Config) AuthSecret() string { return s.v.GetString("secret_key") }
+func (s *Config) AuthSecret() secure.Secret { return secure.Secret(s.v.GetString("secret_key")) }
 
 // SecureCookies must be false only for plain-http local development.
 func (s *Config) SecureCookies() bool { return s.v.GetBool("serve.secure_cookies") }

@@ -30,7 +30,7 @@ func (m MockConfig) Bool(param string) bool { return cast.ToBool(m.data[param]) 
 
 func (m MockConfig) StringSlice(param string) []string { return cast.ToStringSlice(m.data[param]) }
 
-func (m MockConfig) AuthSecret() string { return m.String("secret_key") }
+func (m MockConfig) AuthSecret() secure.Secret { return secure.Secret(m.String("secret_key")) }
 
 func (m MockConfig) SecureCookies() bool { return m.Bool("serve.secure_cookies") }
 

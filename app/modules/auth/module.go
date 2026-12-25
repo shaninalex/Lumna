@@ -21,7 +21,7 @@ type Deps struct {
 	DB     *database.DB
 	Log    *slog.Logger
 	Clock  clock.Clock
-	Secret []byte
+	Secret secure.Secret
 
 	IdleTTL       time.Duration
 	AbsoluteTTL   time.Duration
@@ -57,7 +57,7 @@ const (
 )
 
 func New(d Deps) (*Module, error) {
-	sessionKey, err := secure.DeriveKey(d.Secret, hkdfPurposeSessionHMAC)
+	sessionKey, err := secure.DeriveKey([]byte(d.Secret.Reveal()), hkdfPurposeSessionHMAC)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func New(d Deps) (*Module, error) {
 	sessionTokens := infra.NewSessionTokens(sessionKey)
 	issuer := handlers.NewSessionIssuer(sessionTokens, sessionRepo, d.IdleTTL, d.AbsoluteTTL, d.SudoTTL)
 
-	signer := secure.NewSigner(d.Secret, d.Issuer)
+	signer := secure.NewSigner([]byte(d.Secret.Reveal()), d.Issuer)
 	invitationCodec := secure.NewCodec[contract.InvitationClaims](signer, kindInvitation, d.InvitationTTL)
 
 	rotate := handlers.NewRotateSession(issuer, sessionRepo, d.Disconnector, d.Clock)

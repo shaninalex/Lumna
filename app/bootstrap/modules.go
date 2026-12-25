@@ -74,8 +74,6 @@ func buildModules(
 		return nil, Bridges{}, Workers{}, err
 	}
 
-	secret := []byte(cfg.AuthSecret())
-
 	identityModule := identity.New(identity.Deps{
 		DB:       db,
 		Log:      log,
@@ -87,7 +85,7 @@ func buildModules(
 		DB:            db,
 		Log:           log,
 		Clock:         clk,
-		Secret:        secret,
+		Secret:        cfg.AuthSecret(),
 		IdleTTL:       minutesOr(cfg.Int("auth.idle_ttl"), defaultIdleTTL),
 		AbsoluteTTL:   minutesOr(cfg.Int("auth.absolute_ttl"), defaultAbsoluteTTL),
 		SudoTTL:       minutesOr(cfg.Int("auth.sudo_ttl"), defaultSudoTTL),

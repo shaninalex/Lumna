@@ -89,7 +89,7 @@ func handleChangePassword(resolve core.Resolve, cookies httpx.CookieConfig) gin.
 				httpx.Fail(c, err)
 				return
 			}
-			httpx.SetSession(c, cookies, rotated.Token, rotated.Duration)
+			httpx.SetSession(c, cookies, rotated.Token.Reveal(), rotated.Duration)
 		}
 
 		httpx.Success(c, true)

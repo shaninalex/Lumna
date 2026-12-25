@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"gitlab.com/shaninalex/lumna/app/core/secure"
 	"gitlab.com/shaninalex/lumna/app/modules/auth/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/auth/internal/domain"
 )
@@ -52,7 +53,7 @@ func (s *SessionIssuer) Issue(ctx context.Context, identityID int, ip, userAgent
 	return contract.SessionView{
 		SessionID:         saved.ID,
 		IdentityID:        saved.IdentityID,
-		Token:             plain,
+		Token:             secure.Secret(plain),
 		Duration:          saved.AbsoluteExpiresAt.Sub(now),
 		IdleExpiresAt:     saved.IdleExpiresAt,
 		AbsoluteExpiresAt: saved.AbsoluteExpiresAt,

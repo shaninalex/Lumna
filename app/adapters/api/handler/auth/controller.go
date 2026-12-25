@@ -39,7 +39,7 @@ func HandleLogin(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFu
 			return
 		}
 
-		httpx.SetSession(c, cookies, session.Token, session.Duration)
+		httpx.SetSession(c, cookies, session.Token.Reveal(), session.Duration)
 		httpx.Success(c, nil, "Login successful")
 	}
 }
@@ -78,7 +78,7 @@ func handleSudo(resolve core.Resolve, cookies httpx.CookieConfig) gin.HandlerFun
 			return
 		}
 
-		httpx.SetSession(c, cookies, session.Token, session.Duration)
+		httpx.SetSession(c, cookies, session.Token.Reveal(), session.Duration)
 		httpx.Success(c, map[string]any{"sudo_until": session.SudoUntil}, "Session elevated")
 	}
 }

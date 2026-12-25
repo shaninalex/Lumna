@@ -1,11 +1,15 @@
 package contract
 
-import "time"
+import (
+	"time"
+
+	"gitlab.com/shaninalex/lumna/app/core/secure"
+)
 
 type SessionView struct {
 	SessionID         int
 	IdentityID        int
-	Token             string
+	Token             secure.Secret
 	Duration          time.Duration
 	IdleExpiresAt     time.Time
 	AbsoluteExpiresAt time.Time
