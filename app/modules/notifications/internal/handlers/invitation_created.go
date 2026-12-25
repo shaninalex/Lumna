@@ -33,6 +33,13 @@ func (s *InvitationCreated) Handle(ctx context.Context, event workspaceContract.
 	url := fmt.Sprintf("%s%s%s", s.redirectUrl, "/invitation/confirm?key=", event.InvitationLinkHash.Reveal())
 	emailBody := email_templates.NewEntryInvitation(url)
 	html, text := emailBody.GenerateTemplates(ctx)
+
+	// TODO:
+	// Don't persist rendered emails that contain secrets: store a template name and parameters,
+	// and render at send time; or purge html/text after sending. Store invitation links only as
+	// hashes; regenerate the email from the invitation if it needs resending (which requires
+	// issuing a new token).
+
 	email := domain.Email{
 		Subject:   "Invitation in Lumna workspace!",
 		Html:      string(html),
