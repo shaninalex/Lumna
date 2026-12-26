@@ -64,11 +64,11 @@ func (s *Module) Name() string { return "notifications" }
 
 func (s *Module) Register(a *core.App) error {
 	return errors.Join(
-		bus.Subscribe(a.Events, s.workItemStageChanged.Handle),
-		bus.Subscribe(a.Events, s.workItemAssigned.Handle),
-		bus.Subscribe(a.Events, s.workItemUnassigned.Handle),
-		bus.Subscribe(a.Events, s.invitationCreated.Handle),
-		bus.Subscribe(a.Events, s.invitationAccepted.Handle),
+		bus.Subscribe(a.Events, "notifications", s.workItemStageChanged.Handle),
+		bus.Subscribe(a.Events, "notifications", s.workItemAssigned.Handle),
+		bus.Subscribe(a.Events, "notifications", s.workItemUnassigned.Handle),
+		bus.Subscribe(a.Events, "notifications", s.invitationCreated.Handle),
+		bus.Subscribe(a.Events, "notifications", s.invitationAccepted.Handle),
 	)
 }
 

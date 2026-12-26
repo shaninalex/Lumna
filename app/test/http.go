@@ -20,7 +20,7 @@ func NewApp() *core.App {
 	return &core.App{
 		Commands: bus.NewCommandBus(),
 		Queries:  bus.NewQueryBus(),
-		Events:   bus.NewEventBus(),
+		Events:   bus.NewEventBus(nil),
 	}
 }
 
