@@ -37,10 +37,12 @@ func (s *WorkItemUpdate) Handle(ctx context.Context, cmd contract.WorkItemUpdate
 		return contract.WorkItemView{}, err
 	}
 
-	_ = s.bus.Publish(ctx, contract.WorkItemChanged{
+	if err := s.bus.Publish(ctx, contract.WorkItemChanged{
 		WorkItemId: cmd.WorkItemId,
 		ActorId:    actorID(ctx),
-	})
+	}); err != nil {
+		return contract.WorkItemView{}, err
+	}
 
 	return toWorkItemView(r), nil
 }

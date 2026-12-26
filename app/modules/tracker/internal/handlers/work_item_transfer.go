@@ -57,12 +57,14 @@ func (s *WorkItemTransfer) Handle(ctx context.Context, cmd contract.WorkItemTran
 		return contract.WorkItemView{}, err
 	}
 
-	_ = s.bus.Publish(ctx, contract.WorkItemStageChanged{
+	if err := s.bus.Publish(ctx, contract.WorkItemStageChanged{
 		WorkItemId:  cmd.WorkItemId,
 		StageId:     cmd.StageId,
 		ActorId:     actorID(ctx),
 		AssigneeIds: r.AssigneeIDs,
-	})
+	}); err != nil {
+		return contract.WorkItemView{}, err
+	}
 
 	return toWorkItemView(r), nil
 }

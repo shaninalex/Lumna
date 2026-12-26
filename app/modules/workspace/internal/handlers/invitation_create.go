@@ -76,7 +76,7 @@ func (s *CreateInvitation) Handle(ctx context.Context, cmd contract.CreateInvita
 		invitationEvent.InitiatorId = a.IdentityID
 	}
 	if err = s.bus.Publish(ctx, invitationEvent); err != nil {
-		s.logger.Error(err.Error())
+		return contract.InvitationView{}, err
 	}
 
 	return toInvitationView(inv), nil

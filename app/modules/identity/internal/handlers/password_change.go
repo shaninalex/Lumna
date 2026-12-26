@@ -15,6 +15,7 @@ type PasswordChange struct {
 	credsRepo    domain.CredentialRepo
 	hasher       domain.Hasher
 	events       *bus.EventBus
+	sessions     contract.SessionRevoker
 	tx           domain.TxRunner
 	clock        clock.Clock
 }
@@ -24,10 +25,11 @@ func NewPasswordChange(
 	credsRepo domain.CredentialRepo,
 	hasher domain.Hasher,
 	events *bus.EventBus,
+	sessions contract.SessionRevoker,
 	tx domain.TxRunner,
 	clk clock.Clock,
 ) *PasswordChange {
-	return &PasswordChange{identityRepo, credsRepo, hasher, events, tx, clk}
+	return &PasswordChange{identityRepo, credsRepo, hasher, events, sessions, tx, clk}
 }
 
 func (s *PasswordChange) Handle(ctx context.Context, cmd contract.PasswordChange) (bool, error) {
@@ -69,6 +71,12 @@ func (s *PasswordChange) Handle(ctx context.Context, cmd contract.PasswordChange
 	updatePassword := func(txCtx context.Context) (any, error) {
 		if err := s.credsRepo.Update(txCtx, credential); err != nil {
 			return false, err
+		}
+
+		if s.sessions != nil {
+			if err := s.sessions.RevokeForPasswordChange(txCtx, identity.ID, a.SessionID, now); err != nil {
+				return false, err
+			}
 		}
 
 		if s.events != nil {

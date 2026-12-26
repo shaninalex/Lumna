@@ -76,13 +76,19 @@ func New(cfg config.Interface, assets Assets) (*Instance, error) {
 
 	// ======= Core =======
 	outboxStore := outbox.NewStore(db, clk)
-	write := []bus.Middleware{pmw.ErrorContext(), pmw.Transaction(db)}
-	read := []bus.Middleware{pmw.ErrorContext()}
+	eventBus := bus.NewEventBus(outboxStore)
+	outboxWorker := outbox.NewWorker(outboxStore, func(ctx context.Context, e outbox.Entry) error {
+		return eventBus.Dispatch(ctx, e.EventType, e.Subscriber, e.Payload)
+	}, log, clk, outbox.Config{})
+	db.OnCommit(outboxWorker.Wake)
+
+	write := []bus.Middleware{pmw.Recovery(log), pmw.ErrorContext(), pmw.Transaction(db)}
+	read := []bus.Middleware{pmw.Recovery(log), pmw.ErrorContext()}
 
 	c := &core.App{
 		Commands: bus.NewCommandBus(write...),
 		Queries:  bus.NewQueryBus(read...),
-		Events:   bus.NewEventBus(outboxStore),
+		Events:   eventBus,
 	}
 
 	// ======= Modules =======
@@ -91,6 +97,7 @@ func New(cfg config.Interface, assets Assets) (*Instance, error) {
 		_ = db.Close()
 		return nil, err
 	}
+	workers.Outbox = outboxWorker
 	for _, m := range mods {
 		if err := m.Register(c); err != nil {
 			return nil, fmt.Errorf("register module %s: %w", m.Name(), err)

@@ -2,47 +2,49 @@ package handlers
 
 import (
 	"context"
+	"time"
 
 	"gitlab.com/shaninalex/lumna/app/modules/auth/contract"
 	"gitlab.com/shaninalex/lumna/app/modules/auth/internal/domain"
-	identityc "gitlab.com/shaninalex/lumna/app/modules/identity/contract"
 )
 
-type IdentityEventHandler struct {
+// SessionRevoker revokes sessions in the caller's database transaction and
+// schedules realtime disconnection after commit.
+type SessionRevoker struct {
 	repo         domain.SessionRepo
 	disconnector contract.SessionDisconnector
 }
 
-func NewIdentityEventHandler(repo domain.SessionRepo, disconnector contract.SessionDisconnector) *IdentityEventHandler {
-	return &IdentityEventHandler{repo: repo, disconnector: disconnector}
+func NewSessionRevoker(repo domain.SessionRepo, disconnector contract.SessionDisconnector) *SessionRevoker {
+	return &SessionRevoker{repo: repo, disconnector: disconnector}
 }
 
-func (h *IdentityEventHandler) OnPasswordChanged(ctx context.Context, e identityc.PasswordChanged) error {
-	if _, err := h.repo.RevokeByIdentity(ctx, e.IdentityID, e.SessionID, e.At, domain.RevokeReasonPasswordChanged); err != nil {
+func (r *SessionRevoker) RevokeForPasswordChange(ctx context.Context, identityID, exceptSessionID int, at time.Time) error {
+	if _, err := r.repo.RevokeByIdentity(ctx, identityID, exceptSessionID, at, domain.RevokeReasonPasswordChanged); err != nil {
 		return err
 	}
-	if h.disconnector != nil {
-		h.disconnector.DisconnectIdentity(ctx, e.IdentityID, e.SessionID)
+	if r.disconnector != nil {
+		r.disconnector.DisconnectIdentity(ctx, identityID, exceptSessionID)
 	}
 	return nil
 }
 
-func (h *IdentityEventHandler) OnIdentityDeactivated(ctx context.Context, e identityc.IdentityDeactivated) error {
-	if _, err := h.repo.RevokeByIdentity(ctx, e.IdentityID, 0, e.At, domain.RevokeReasonAccountDeactivated); err != nil {
+func (r *SessionRevoker) RevokeForAccountDeactivation(ctx context.Context, identityID int, at time.Time) error {
+	if _, err := r.repo.RevokeByIdentity(ctx, identityID, 0, at, domain.RevokeReasonAccountDeactivated); err != nil {
 		return err
 	}
-	if h.disconnector != nil {
-		h.disconnector.DisconnectIdentity(ctx, e.IdentityID, 0)
+	if r.disconnector != nil {
+		r.disconnector.DisconnectIdentity(ctx, identityID, 0)
 	}
 	return nil
 }
 
-func (h *IdentityEventHandler) OnIdentityDeleted(ctx context.Context, e identityc.IdentityDeleted) error {
-	if _, err := h.repo.RevokeByIdentity(ctx, e.IdentityID, 0, e.At, domain.RevokeReasonAccountDeleted); err != nil {
+func (r *SessionRevoker) RevokeForAccountDeletion(ctx context.Context, identityID int, at time.Time) error {
+	if _, err := r.repo.RevokeByIdentity(ctx, identityID, 0, at, domain.RevokeReasonAccountDeleted); err != nil {
 		return err
 	}
-	if h.disconnector != nil {
-		h.disconnector.DisconnectIdentity(ctx, e.IdentityID, 0)
+	if r.disconnector != nil {
+		r.disconnector.DisconnectIdentity(ctx, identityID, 0)
 	}
 	return nil
 }

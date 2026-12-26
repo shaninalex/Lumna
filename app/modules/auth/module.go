@@ -46,9 +46,14 @@ type Module struct {
 	sessionRevoke       *handlers.SessionRevoke
 	sessionRevokeOthers *handlers.SessionRevokeOthers
 	sessionList         *handlers.SessionList
-	identityEvents      *handlers.IdentityEventHandler
 
 	sessionsCleaner *infra.SessionsCleaner
+}
+
+// NewSessionRevoker builds a synchronous session revoker bridge for modules
+// that must invalidate sessions atomically inside their own write transaction.
+func NewSessionRevoker(db *database.DB, disconnector contract.SessionDisconnector) *handlers.SessionRevoker {
+	return handlers.NewSessionRevoker(storage.NewSessionRepo(db), disconnector)
 }
 
 const (
@@ -83,7 +88,6 @@ func New(d Deps) (*Module, error) {
 		sessionRevoke:       handlers.NewSessionRevoke(sessionRepo, d.Disconnector, d.Clock),
 		sessionRevokeOthers: handlers.NewSessionRevokeOthers(sessionRepo, d.Disconnector, d.Clock),
 		sessionList:         handlers.NewSessionList(sessionRepo, d.Clock),
-		identityEvents:      handlers.NewIdentityEventHandler(sessionRepo, d.Disconnector),
 
 		sessionsCleaner: infra.NewSessionsCleaner(sessionRepo, d.Log, d.Clock),
 	}, nil
@@ -109,8 +113,5 @@ func (m *Module) Register(a *core.App) error {
 		bus.RegisterCommand(a.Commands, m.sessionRevoke.Handle),
 		bus.RegisterCommand(a.Commands, m.sessionRevokeOthers.Handle),
 		bus.RegisterQuery(a.Queries, m.sessionList.Handle),
-		bus.Subscribe(a.Events, "auth", m.identityEvents.OnPasswordChanged),
-		bus.Subscribe(a.Events, "auth", m.identityEvents.OnIdentityDeactivated),
-		bus.Subscribe(a.Events, "auth", m.identityEvents.OnIdentityDeleted),
 	)
 }

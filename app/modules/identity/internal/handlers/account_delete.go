@@ -15,6 +15,7 @@ type AccountDelete struct {
 	credsRepo domain.CredentialRepo
 	hasher    domain.Hasher
 	events    *bus.EventBus
+	sessions  contract.SessionRevoker
 	tx        domain.TxRunner
 	clock     clock.Clock
 }
@@ -24,6 +25,7 @@ func NewAccountDelete(
 	credsRepo domain.CredentialRepo,
 	hasher domain.Hasher,
 	events *bus.EventBus,
+	sessions contract.SessionRevoker,
 	tx domain.TxRunner,
 	clk clock.Clock,
 ) *AccountDelete {
@@ -32,6 +34,7 @@ func NewAccountDelete(
 		credsRepo: credsRepo,
 		hasher:    hasher,
 		events:    events,
+		sessions:  sessions,
 		tx:        tx,
 		clock:     clk,
 	}
@@ -59,6 +62,12 @@ func (s *AccountDelete) Handle(ctx context.Context, cmd contract.AccountDelete) 
 	deleteAccount := func(txCtx context.Context) (any, error) {
 		if err := s.repo.Delete(txCtx, cmd.IdentityID); err != nil {
 			return false, err
+		}
+
+		if s.sessions != nil {
+			if err := s.sessions.RevokeForAccountDeletion(txCtx, cmd.IdentityID, now); err != nil {
+				return false, err
+			}
 		}
 
 		if s.events != nil {

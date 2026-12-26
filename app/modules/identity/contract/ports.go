@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"time"
 
 	"gitlab.com/shaninalex/lumna/app/core/secure"
 )
@@ -18,4 +19,11 @@ type Profiler interface {
 
 type Mailer interface {
 	Send(ctx context.Context, to, template string, data map[string]any) error
+}
+
+// SessionRevoker revokes active sessions atomically inside an identity write transaction.
+type SessionRevoker interface {
+	RevokeForPasswordChange(ctx context.Context, identityID, exceptSessionID int, at time.Time) error
+	RevokeForAccountDeactivation(ctx context.Context, identityID int, at time.Time) error
+	RevokeForAccountDeletion(ctx context.Context, identityID int, at time.Time) error
 }

@@ -43,10 +43,12 @@ func (s *WorkItemMove) Handle(ctx context.Context, cmd contract.WorkItemMove) (c
 		return contract.WorkItemView{}, err
 	}
 
-	_ = s.bus.Publish(ctx, contract.WorkItemMoved{
+	if err := s.bus.Publish(ctx, contract.WorkItemMoved{
 		WorkItemId: cmd.WorkItemId,
 		ActorId:    actorID(ctx),
 		Assignees:  w.AssigneeIDs,
-	})
+	}); err != nil {
+		return contract.WorkItemView{}, err
+	}
 	return toWorkItemView(w), nil
 }

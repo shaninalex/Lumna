@@ -46,6 +46,9 @@ func serveCmd(resolve core.Resolve, app appRef, build BuildInfo) *cobra.Command 
 			workers.Go(func() {
 				app().Workers.SessionsCleaner.Run(ctx)
 			})
+			workers.Go(func() {
+				app().Workers.Outbox.Run(ctx)
+			})
 
 			if on, _ := cmd.Flags().GetBool("email-queue"); on {
 				fmt.Println("Email queue started")

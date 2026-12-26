@@ -20,6 +20,7 @@ type Deps struct {
 	Clock    clock.Clock
 	EventBus *bus.EventBus
 	Mailer   contract.Mailer
+	Sessions contract.SessionRevoker
 }
 
 type Module struct {
@@ -46,9 +47,9 @@ func New(d Deps) *Module {
 		profiler:      infra.NewProfiler(identitiesRepo),
 
 		register:       handlers.NewRegister(identitiesRepo, credentialsRepo, hasher, d.Mailer, d.DB, d.Clock),
-		passwordChange: handlers.NewPasswordChange(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.DB, d.Clock),
+		passwordChange: handlers.NewPasswordChange(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.Sessions, d.DB, d.Clock),
 		accountChange:  handlers.NewAccountChange(identitiesRepo, d.Clock),
-		accountDelete:  handlers.NewAccountDelete(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.DB, d.Clock),
+		accountDelete:  handlers.NewAccountDelete(identitiesRepo, credentialsRepo, hasher, d.EventBus, d.Sessions, d.DB, d.Clock),
 
 		profileList:       handlers.NewListProfiles(identitiesRepo),
 		getProfile:        handlers.NewGetProfile(identitiesRepo),

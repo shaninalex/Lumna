@@ -20,6 +20,7 @@ import (
 	"gitlab.com/shaninalex/lumna/app/platform/config"
 	"gitlab.com/shaninalex/lumna/app/platform/database"
 	"gitlab.com/shaninalex/lumna/app/platform/mail"
+	"gitlab.com/shaninalex/lumna/app/platform/outbox"
 	"gitlab.com/shaninalex/lumna/app/platform/realtime"
 )
 
@@ -41,6 +42,7 @@ type Bridges struct {
 type Workers struct {
 	EmailDispatcher notificationsc.EmailDispatcher
 	SessionsCleaner authc.SessionsCleaner
+	Outbox          *outbox.Worker
 }
 
 func validateConfig(cfg config.Interface) error {
@@ -74,11 +76,14 @@ func buildModules(
 		return nil, Bridges{}, Workers{}, err
 	}
 
+	disconnector := sessionDisconnector{hub: hub}
+
 	identityModule := identity.New(identity.Deps{
 		DB:       db,
 		Log:      log,
 		Clock:    clk,
 		EventBus: e,
+		Sessions: auth.NewSessionRevoker(db, disconnector),
 	})
 
 	authModule, err := auth.New(auth.Deps{
@@ -93,7 +98,7 @@ func buildModules(
 		InvitationTTL: 15 * time.Minute,
 		Issuer:        tokenIssuer,
 		Identities:    identityModule.Authenticator(),
-		Disconnector:  sessionDisconnector{hub: hub},
+		Disconnector:  disconnector,
 	})
 	if err != nil {
 		return nil, Bridges{}, Workers{}, err

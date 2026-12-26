@@ -64,7 +64,7 @@ func (s *AcceptInvitation) Handle(ctx context.Context, cmd contract.AcceptInvita
 		WorkspaceId:   invitation.WorkspaceID,
 		RecipientsIds: ids,
 	}); err != nil {
-		s.logger.Error(err.Error())
+		return contract.InvitationView{}, err
 	}
 
 	return toInvitationView(invitation), nil

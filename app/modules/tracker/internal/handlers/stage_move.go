@@ -36,10 +36,12 @@ func (s *StageMove) Handle(ctx context.Context, cmd contract.StageMove) (contrac
 		return contract.StageView{}, err
 	}
 
-	_ = s.bus.Publish(ctx, contract.StageMoved{
+	if err := s.bus.Publish(ctx, contract.StageMoved{
 		StageID: cmd.StageId,
 		ActorID: actorID(ctx),
-	})
+	}); err != nil {
+		return contract.StageView{}, err
+	}
 
 	return toStageView(stage), nil
 }

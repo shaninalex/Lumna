@@ -1,6 +1,8 @@
 package database
 
 import (
+	"sync"
+
 	"gitlab.com/shaninalex/lumna/app/platform/config"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -8,7 +10,9 @@ import (
 )
 
 type DB struct {
-	gorm *gorm.DB
+	gorm     *gorm.DB
+	mu       sync.RWMutex
+	onCommit []func()
 }
 
 func (d *DB) Close() error {
