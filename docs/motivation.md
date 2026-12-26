@@ -32,5 +32,4 @@ clean, self-contained components over pulling in third-party SaaS platforms or b
 
 ## AI Usage
 
-AI tools are used to assist with repetitive tasks, documentation organization, and test writing,
-while architectural decisions and core design remain intentionally driven by hand.
+No AI Usage anymore. This project is my own experience, my own mistakes.
