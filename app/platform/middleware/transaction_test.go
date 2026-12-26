@@ -40,7 +40,10 @@ func countNotes(t *testing.T, db *database.DB) int64 {
 	return n
 }
 
-type writeTwice struct{ fail bool }
+type writeTwice struct {
+	bus.Returns[int]
+	fail bool
+}
 
 // newBus wires a command bus that writes two rows through DB.From(ctx) — the
 // same way a repository does — and optionally fails after the second one.
@@ -68,7 +71,7 @@ func newBus(t *testing.T, db *database.DB) *bus.CommandBus {
 func TestTransactionCommits(t *testing.T) {
 	db := openDB(t)
 
-	written, err := bus.Execute[writeTwice, int](context.Background(), newBus(t, db), writeTwice{})
+	written, err := bus.Execute(context.Background(), newBus(t, db), writeTwice{})
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -83,7 +86,7 @@ func TestTransactionCommits(t *testing.T) {
 func TestTransactionRollsBackEveryWriteOfTheCommand(t *testing.T) {
 	db := openDB(t)
 
-	_, err := bus.Execute[writeTwice, int](context.Background(), newBus(t, db), writeTwice{fail: true})
+	_, err := bus.Execute(context.Background(), newBus(t, db), writeTwice{fail: true})
 	if err == nil {
 		t.Fatal("expected the handler error to reach the caller")
 	}
@@ -117,7 +120,9 @@ func TestNestedTransactionIsRejected(t *testing.T) {
 	}
 }
 
-type noTxCmd struct{}
+type noTxCmd struct {
+	bus.Returns[bool]
+}
 
 func (noTxCmd) NoTx() {}
 
@@ -136,7 +141,7 @@ func TestNoTxCommandSkipsTransactionMiddleware(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ok, err := bus.Execute[noTxCmd, bool](context.Background(), b, noTxCmd{})
+	ok, err := bus.Execute(context.Background(), b, noTxCmd{})
 	if err != nil || !ok {
 		t.Fatalf("execute noTxCmd = (%v, %v), want (true, nil)", ok, err)
 	}

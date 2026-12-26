@@ -43,7 +43,7 @@ type Calls struct {
 
 // RecordCommand registers a fake handler for command C that appends every
 // command it gets to calls and returns result.
-func RecordCommand[C any, R any](t *testing.T, app *core.App, calls *Calls, result R) {
+func RecordCommand[C bus.Command[R], R any](t *testing.T, app *core.App, calls *Calls, result R) {
 	t.Helper()
 	err := bus.RegisterCommand(app.Commands, func(_ context.Context, cmd C) (R, error) {
 		calls.List = append(calls.List, cmd)
@@ -56,7 +56,7 @@ func RecordCommand[C any, R any](t *testing.T, app *core.App, calls *Calls, resu
 
 // RecordQuery registers a fake handler for query Q that appends every
 // query it gets to calls and returns result.
-func RecordQuery[Q any, R any](t *testing.T, app *core.App, calls *Calls, result R) {
+func RecordQuery[Q bus.Command[R], R any](t *testing.T, app *core.App, calls *Calls, result R) {
 	t.Helper()
 	err := bus.RegisterQuery(app.Queries, func(_ context.Context, q Q) (R, error) {
 		calls.List = append(calls.List, q)

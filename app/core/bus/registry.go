@@ -34,21 +34,23 @@ func register[M any, R any](r *registry, h func(context.Context, M) (R, error)) 
 	return nil
 }
 
-func dispatch[M any, R any](ctx context.Context, r *registry, msg M) (R, error) {
+func dispatch[R any](ctx context.Context, r *registry, msg Command[R]) (R, error) {
 	var zero R
-	call, ok := r.handlers[reflect.TypeFor[M]()]
+	if msg == nil {
+		return zero, errors.New("bus: nil command")
+	}
+
+	call, ok := r.handlers[reflect.TypeOf(msg)]
 	if !ok {
 		return zero, fmt.Errorf("bus: no handler for %T", msg)
 	}
+
 	res, err := call(ctx, msg)
 	if err != nil {
 		return zero, err
 	}
-	typed, ok := res.(R)
-	if !ok {
-		return zero, fmt.Errorf("bus: %T returned %T, want %T", msg, res, zero)
-	}
-	return typed, nil
+
+	return res.(R), nil
 }
 
 func wrap(chain []Middleware, call Invoke) Invoke {

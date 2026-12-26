@@ -13,8 +13,14 @@ import (
 	pmw "gitlab.com/shaninalex/lumna/app/platform/middleware"
 )
 
-type panicCmd struct{ err error }
-type panicQuery struct{}
+type panicCmd struct {
+	bus.Returns[bool]
+	err error
+}
+
+type panicQuery struct {
+	bus.Returns[string]
+}
 
 func TestRecoveryConvertsCommandPanicToError(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -30,12 +36,12 @@ func TestRecoveryConvertsCommandPanicToError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := bus.Execute[panicCmd, bool](context.Background(), b, panicCmd{err: sentinel})
+	_, err := bus.Execute(context.Background(), b, panicCmd{err: sentinel})
 	if !errors.Is(err, sentinel) {
 		t.Fatalf("expected wrapped sentinel error, got %v", err)
 	}
 
-	_, err = bus.Execute[panicCmd, bool](context.Background(), b, panicCmd{})
+	_, err = bus.Execute(context.Background(), b, panicCmd{})
 	if err == nil || !strings.Contains(err.Error(), "panic: string panic") {
 		t.Fatalf("expected string panic error, got %v", err)
 	}
@@ -51,7 +57,7 @@ func TestRecoveryConvertsQueryPanicToError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := bus.Ask[panicQuery, string](context.Background(), b, panicQuery{})
+	_, err := bus.Ask(context.Background(), b, panicQuery{})
 	if err == nil || !strings.Contains(err.Error(), "panic: query boom") {
 		t.Fatalf("expected query panic error, got %v", err)
 	}

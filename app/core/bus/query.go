@@ -8,10 +8,10 @@ func NewQueryBus(mw ...Middleware) *QueryBus {
 	return &QueryBus{newRegistry(mw)}
 }
 
-func RegisterQuery[Q any, R any](b *QueryBus, h func(context.Context, Q) (R, error)) error {
+func RegisterQuery[Q Command[R], R any](b *QueryBus, h func(context.Context, Q) (R, error)) error {
 	return register(&b.registry, h)
 }
 
-func Ask[Q any, R any](ctx context.Context, b *QueryBus, q Q) (R, error) {
-	return dispatch[Q, R](ctx, &b.registry, q)
+func Ask[R any](ctx context.Context, b *QueryBus, q Command[R]) (R, error) {
+	return dispatch(ctx, &b.registry, q)
 }
