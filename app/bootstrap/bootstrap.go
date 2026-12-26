@@ -15,6 +15,7 @@ import (
 	"gitlab.com/shaninalex/lumna/app/platform/config"
 	"gitlab.com/shaninalex/lumna/app/platform/database"
 	pmw "gitlab.com/shaninalex/lumna/app/platform/middleware"
+	"gitlab.com/shaninalex/lumna/app/platform/outbox"
 	"gitlab.com/shaninalex/lumna/app/platform/realtime"
 )
 
@@ -74,13 +75,14 @@ func New(cfg config.Interface, assets Assets) (*Instance, error) {
 	hub := realtime.NewHub(64)
 
 	// ======= Core =======
+	outboxStore := outbox.NewStore(db, clk)
 	write := []bus.Middleware{pmw.ErrorContext(), pmw.Transaction(db)}
 	read := []bus.Middleware{pmw.ErrorContext()}
 
 	c := &core.App{
 		Commands: bus.NewCommandBus(write...),
 		Queries:  bus.NewQueryBus(read...),
-		Events:   bus.NewEventBus(),
+		Events:   bus.NewEventBus(outboxStore),
 	}
 
 	// ======= Modules =======
