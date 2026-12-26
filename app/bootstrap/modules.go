@@ -76,14 +76,12 @@ func buildModules(
 		return nil, Bridges{}, Workers{}, err
 	}
 
-	disconnector := sessionDisconnector{hub: hub}
-
 	identityModule := identity.New(identity.Deps{
 		DB:       db,
 		Log:      log,
 		Clock:    clk,
 		EventBus: e,
-		Sessions: auth.NewSessionRevoker(db, disconnector),
+		Sessions: auth.NewSessionRevoker(db),
 	})
 
 	authModule, err := auth.New(auth.Deps{
@@ -98,7 +96,6 @@ func buildModules(
 		InvitationTTL: 15 * time.Minute,
 		Issuer:        tokenIssuer,
 		Identities:    identityModule.Authenticator(),
-		Disconnector:  disconnector,
 	})
 	if err != nil {
 		return nil, Bridges{}, Workers{}, err

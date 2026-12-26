@@ -30,8 +30,7 @@ type Deps struct {
 	InvitationTTL time.Duration
 	Issuer        string
 
-	Identities   contract.IdentityAuthenticator
-	Disconnector contract.SessionDisconnector
+	Identities contract.IdentityAuthenticator
 }
 
 type Module struct {
@@ -52,8 +51,8 @@ type Module struct {
 
 // NewSessionRevoker builds a synchronous session revoker bridge for modules
 // that must invalidate sessions atomically inside their own write transaction.
-func NewSessionRevoker(db *database.DB, disconnector contract.SessionDisconnector) *handlers.SessionRevoker {
-	return handlers.NewSessionRevoker(storage.NewSessionRepo(db), disconnector)
+func NewSessionRevoker(db *database.DB) *handlers.SessionRevoker {
+	return handlers.NewSessionRevoker(storage.NewSessionRepo(db))
 }
 
 const (
@@ -74,19 +73,19 @@ func New(d Deps) (*Module, error) {
 	signer := secure.NewSigner([]byte(d.Secret.Reveal()), d.Issuer)
 	invitationCodec := secure.NewCodec[contract.InvitationClaims](signer, kindInvitation, d.InvitationTTL)
 
-	rotate := handlers.NewRotateSession(issuer, sessionRepo, d.Disconnector, d.Clock)
+	rotate := handlers.NewRotateSession(issuer, sessionRepo, d.Clock)
 
 	return &Module{
 		sessionVerifier:    infra.NewSessionVerifier(sessionTokens, sessionRepo, d.Clock, d.Log, d.IdleTTL, d.TouchInterval),
 		invitationVerifier: infra.NewVerifier(invitationCodec, infra.Identity[contract.InvitationClaims]),
 
-		emailLogin:          handlers.NewEmailLogin(d.Identities, issuer, sessionTokens, sessionRepo, d.Disconnector, d.DB, d.Clock),
-		logout:              handlers.NewLogout(sessionTokens, sessionRepo, d.Disconnector, d.Clock),
+		emailLogin:          handlers.NewEmailLogin(d.Identities, issuer, sessionTokens, sessionRepo, d.DB, d.Clock),
+		logout:              handlers.NewLogout(sessionTokens, sessionRepo, d.Clock),
 		rotateSession:       rotate,
 		elevateSession:      handlers.NewElevateSession(d.Identities, rotate, d.DB),
 		invitationSession:   handlers.NewInvitationSession(invitationCodec, d.Clock),
-		sessionRevoke:       handlers.NewSessionRevoke(sessionRepo, d.Disconnector, d.Clock),
-		sessionRevokeOthers: handlers.NewSessionRevokeOthers(sessionRepo, d.Disconnector, d.Clock),
+		sessionRevoke:       handlers.NewSessionRevoke(sessionRepo, d.Clock),
+		sessionRevokeOthers: handlers.NewSessionRevokeOthers(sessionRepo, d.Clock),
 		sessionList:         handlers.NewSessionList(sessionRepo, d.Clock),
 
 		sessionsCleaner: infra.NewSessionsCleaner(sessionRepo, d.Log, d.Clock),

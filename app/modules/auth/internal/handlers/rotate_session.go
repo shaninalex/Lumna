@@ -10,23 +10,20 @@ import (
 )
 
 type RotateSession struct {
-	sessions     *SessionIssuer
-	repo         domain.SessionRepo
-	disconnector contract.SessionDisconnector
-	clock        clock.Clock
+	sessions *SessionIssuer
+	repo     domain.SessionRepo
+	clock    clock.Clock
 }
 
 func NewRotateSession(
 	sessions *SessionIssuer,
 	repo domain.SessionRepo,
-	disconnector contract.SessionDisconnector,
 	clk clock.Clock,
 ) *RotateSession {
 	return &RotateSession{
-		sessions:     sessions,
-		repo:         repo,
-		disconnector: disconnector,
-		clock:        clk,
+		sessions: sessions,
+		repo:     repo,
+		clock:    clk,
 	}
 }
 
@@ -53,10 +50,6 @@ func (h *RotateSession) Handle(ctx context.Context, cmd contract.RotateSession) 
 	view, err := h.sessions.Issue(ctx, a.IdentityID, cmd.IP, cmd.UserAgent, now, cmd.ElevateSudo || a.HasSudo(now))
 	if err != nil {
 		return contract.SessionView{}, err
-	}
-
-	if h.disconnector != nil {
-		h.disconnector.DisconnectSession(ctx, current.ID)
 	}
 
 	return view, nil

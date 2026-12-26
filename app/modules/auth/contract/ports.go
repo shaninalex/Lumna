@@ -13,11 +13,6 @@ type IdentityAuthenticator interface {
 	VerifyPasswordByID(ctx context.Context, identityID int, password secure.Secret) error
 }
 
-type SessionDisconnector interface {
-	DisconnectSession(ctx context.Context, sessionID int)
-	DisconnectIdentity(ctx context.Context, identityID int, exceptSessionID int)
-}
-
 type Verifier[T any] interface {
 	Verify(ctx context.Context, token string) (T, error)
 }

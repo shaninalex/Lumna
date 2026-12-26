@@ -10,13 +10,12 @@ import (
 )
 
 type EmailLogin struct {
-	identities   contract.IdentityAuthenticator
-	sessions     *SessionIssuer
-	tokens       domain.SessionTokens
-	repo         domain.SessionRepo
-	disconnector contract.SessionDisconnector
-	tx           domain.TxRunner
-	clock        clock.Clock
+	identities contract.IdentityAuthenticator
+	sessions   *SessionIssuer
+	tokens     domain.SessionTokens
+	repo       domain.SessionRepo
+	tx         domain.TxRunner
+	clock      clock.Clock
 }
 
 func NewEmailLogin(
@@ -24,18 +23,16 @@ func NewEmailLogin(
 	sessions *SessionIssuer,
 	tokens domain.SessionTokens,
 	repo domain.SessionRepo,
-	disconnector contract.SessionDisconnector,
 	tx domain.TxRunner,
 	clk clock.Clock,
 ) *EmailLogin {
 	return &EmailLogin{
-		identities:   identities,
-		sessions:     sessions,
-		tokens:       tokens,
-		repo:         repo,
-		disconnector: disconnector,
-		tx:           tx,
-		clock:        clk,
+		identities: identities,
+		sessions:   sessions,
+		tokens:     tokens,
+		repo:       repo,
+		tx:         tx,
+		clock:      clk,
 	}
 }
 
@@ -52,9 +49,6 @@ func (u *EmailLogin) Handle(ctx context.Context, cmd contract.EmailLogin) (contr
 				existing.Revoke(now, domain.RevokeReasonRotated)
 				if _, err := u.repo.Save(txCtx, existing); err != nil {
 					return contract.SessionView{}, err
-				}
-				if u.disconnector != nil {
-					u.disconnector.DisconnectSession(txCtx, existing.ID)
 				}
 			} else if err != nil && !errors.Is(err, domain.ErrSessionInvalid) {
 				return contract.SessionView{}, err

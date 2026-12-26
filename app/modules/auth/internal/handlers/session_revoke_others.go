@@ -10,13 +10,12 @@ import (
 )
 
 type SessionRevokeOthers struct {
-	repo         domain.SessionRepo
-	disconnector contract.SessionDisconnector
-	clock        clock.Clock
+	repo  domain.SessionRepo
+	clock clock.Clock
 }
 
-func NewSessionRevokeOthers(repo domain.SessionRepo, disconnector contract.SessionDisconnector, clk clock.Clock) *SessionRevokeOthers {
-	return &SessionRevokeOthers{repo: repo, disconnector: disconnector, clock: clk}
+func NewSessionRevokeOthers(repo domain.SessionRepo, clk clock.Clock) *SessionRevokeOthers {
+	return &SessionRevokeOthers{repo: repo, clock: clk}
 }
 
 func (s *SessionRevokeOthers) Handle(ctx context.Context, _ contract.RevokeOtherSessions) (int, error) {
@@ -28,10 +27,6 @@ func (s *SessionRevokeOthers) Handle(ctx context.Context, _ contract.RevokeOther
 	revoked, err := s.repo.RevokeByIdentity(ctx, a.IdentityID, a.SessionID, s.clock.Now(), domain.RevokeReasonUserRevoked)
 	if err != nil {
 		return 0, err
-	}
-
-	if s.disconnector != nil {
-		s.disconnector.DisconnectIdentity(ctx, a.IdentityID, a.SessionID)
 	}
 
 	return revoked, nil

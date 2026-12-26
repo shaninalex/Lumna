@@ -10,19 +10,17 @@ import (
 )
 
 type Logout struct {
-	tokens       domain.SessionTokens
-	repo         domain.SessionRepo
-	disconnector contract.SessionDisconnector
-	clock        clock.Clock
+	tokens domain.SessionTokens
+	repo   domain.SessionRepo
+	clock  clock.Clock
 }
 
 func NewLogout(
 	tokens domain.SessionTokens,
 	repo domain.SessionRepo,
-	disconnector contract.SessionDisconnector,
 	clk clock.Clock,
 ) *Logout {
-	return &Logout{tokens: tokens, repo: repo, disconnector: disconnector, clock: clk}
+	return &Logout{tokens: tokens, repo: repo, clock: clk}
 }
 
 func (u *Logout) Handle(ctx context.Context, cmd contract.Logout) (contract.LogoutView, error) {
@@ -47,10 +45,6 @@ func (u *Logout) Handle(ctx context.Context, cmd contract.Logout) (contract.Logo
 	stored.Revoke(now, domain.RevokeReasonLogout)
 	if _, err = u.repo.Save(ctx, stored); err != nil {
 		return contract.LogoutView{}, err
-	}
-
-	if u.disconnector != nil {
-		u.disconnector.DisconnectSession(ctx, stored.ID)
 	}
 
 	return contract.LogoutView{Revoked: true}, nil
